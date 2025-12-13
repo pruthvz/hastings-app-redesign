@@ -143,54 +143,57 @@ export default function NewClaimScreen() {
 
   const renderStepIndicator = () => {
     return (
-      <View className="flex-row items-center justify-center px-6 py-4 bg-white">
-        {[...Array(totalSteps)].map((_, index) => {
-          const stepNum = index + 1;
-          const isActive = stepNum === currentStep;
-          const isCompleted = stepNum < currentStep;
+      <View className="px-4 py-3 bg-white border-b border-gray-100">
+        <View className="flex-row items-center justify-between">
+          {[...Array(totalSteps)].map((_, index) => {
+            const stepNum = index + 1;
+            const isActive = stepNum === currentStep;
+            const isCompleted = stepNum < currentStep;
 
-          return (
-            <React.Fragment key={stepNum}>
-              <View className="items-center">
-                <View
-                  className={`w-10 h-10 rounded-full items-center justify-center ${
-                    isCompleted
-                      ? "bg-green-500"
-                      : isActive
-                      ? "bg-blue-600"
-                      : "bg-gray-200"
-                  }`}
-                >
-                  {isCompleted ? (
-                    <FontAwesome name="check" size={14} color="white" />
-                  ) : (
-                    <Text
-                      className={`text-sm font-semibold ${
-                        isActive ? "text-white" : "text-gray-500"
-                      }`}
-                    >
-                      {stepNum}
-                    </Text>
-                  )}
+            return (
+              <React.Fragment key={stepNum}>
+                <View className="items-center flex-1">
+                  <View
+                    className={`w-8 h-8 rounded-full items-center justify-center ${
+                      isCompleted
+                        ? "bg-green-500"
+                        : isActive
+                        ? "bg-blue-600"
+                        : "bg-gray-200"
+                    }`}
+                  >
+                    {isCompleted ? (
+                      <FontAwesome name="check" size={12} color="white" />
+                    ) : (
+                      <Text
+                        className={`text-xs font-semibold ${
+                          isActive ? "text-white" : "text-gray-500"
+                        }`}
+                      >
+                        {stepNum}
+                      </Text>
+                    )}
+                  </View>
+                  <Text
+                    className={`text-[10px] mt-1 text-center ${
+                      isActive ? "text-blue-600 font-semibold" : "text-gray-500"
+                    }`}
+                    numberOfLines={1}
+                  >
+                    {stepNum}
+                  </Text>
                 </View>
-                <Text
-                  className={`text-xs mt-1 ${
-                    isActive ? "text-blue-600 font-semibold" : "text-gray-500"
-                  }`}
-                >
-                  Step {stepNum}
-                </Text>
-              </View>
-              {stepNum < totalSteps && (
-                <View
-                  className={`h-0.5 w-8 mx-2 ${
-                    isCompleted ? "bg-green-500" : "bg-gray-200"
-                  }`}
-                />
-              )}
-            </React.Fragment>
-          );
-        })}
+                {stepNum < totalSteps && (
+                  <View
+                    className={`h-0.5 flex-1 mx-1 ${
+                      isCompleted ? "bg-green-500" : "bg-gray-200"
+                    }`}
+                  />
+                )}
+              </React.Fragment>
+            );
+          })}
+        </View>
       </View>
     );
   };

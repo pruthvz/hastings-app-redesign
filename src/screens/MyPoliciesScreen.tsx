@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   StatusBar,
   Image,
+  TextInput,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
@@ -13,6 +14,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   FadeInUp,
   FadeInRight,
+  FadeInDown,
   useSharedValue,
   useAnimatedStyle,
   withRepeat,
@@ -64,6 +66,8 @@ const mockPolicies = [
 
 const MyPoliciesScreen = () => {
   const navigation = useNavigation<any>();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedFilter, setSelectedFilter] = useState<"all" | "car" | "home">("all");
 
   // Animation values for organic shape
   const rotation = useSharedValue(0);
@@ -117,15 +121,41 @@ const MyPoliciesScreen = () => {
     return dateString;
   };
 
+  // Filter policies based on search and filter
+  const filteredPolicies = mockPolicies.filter((policy) => {
+    const matchesSearch =
+      policy.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      policy.details.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      policy.policyNumber.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesFilter =
+      selectedFilter === "all" ||
+      (selectedFilter === "car" && policy.type === "Car Insurance") ||
+      (selectedFilter === "home" && policy.type === "Home Insurance");
+
+    return matchesSearch && matchesFilter;
+  });
+
+  // Calculate stats
+  const totalPolicies = mockPolicies.length;
+  const activePolicies = mockPolicies.filter((p) => p.status === "Active").length;
+
   return (
-    <View className="flex-1 bg-white">
+    <View className="flex-1 bg-gray-50">
       <StatusBar barStyle="dark-content" />
+
+      {/* Subtle gradient overlay */}
+      <LinearGradient
+        colors={["#f8fafc", "#f1f5f9", "#e2e8f0"]}
+        className="absolute inset-0"
+      />
 
       {/* Animated Organic Background Shape */}
       <Animated.View
-        className="absolute bg-slate-800 rounded-full opacity-100"
+        className="absolute rounded-full opacity-100"
         style={[
           {
+            backgroundColor: "#1e293b",
             top: -200,
             left: -100,
             width: 500,
@@ -135,59 +165,52 @@ const MyPoliciesScreen = () => {
         ]}
       />
 
-      {/* Subtle gradient overlay */}
-      <LinearGradient
-        colors={["#f8fafc", "#f1f5f9", "#e2e8f0"]}
-        className="absolute inset-0"
-      />
-
       <SafeAreaView className="flex-1">
         <ScrollView
           showsVerticalScrollIndicator={false}
           className="flex-1"
           contentContainerStyle={{ paddingBottom: 30 }}
         >
-          {/* Clean Header */}
+          {/* Header Section */}
           <Animated.View
-            entering={FadeInUp.duration(600)}
-            className="px-6 pt-6 pb-8"
+            entering={FadeInDown.duration(500)}
+            className="px-6 pt-4 pb-6"
           >
-            {/* Logo */}
-            <Image
-              source={require("../../assets/hastings.png")}
-              style={{
-                width: 100,
-                height: 32,
-                resizeMode: "contain",
-                marginBottom: 24,
-              }}
-            />
-
-            {/* Welcome Message with readable background */}
-            <View className="bg-white/95 backdrop-blur-sm rounded-2xl p-6 shadow-lg">
-              <Text className="text-lg text-gray-600 font-medium mb-2">
-                Good afternoon,
-              </Text>
-              <Text className="text-4xl font-light text-gray-900 mb-3">
-                My Policies
-              </Text>
-              <Text className="text-base text-gray-500">
-                Manage your insurance coverage
-              </Text>
+            {/* Top Bar */}
+            <View className="flex-row items-center justify-between mb-6">
+              <View className="flex-1 mr-3">
+                {/* Hastings Logo */}
+                <Image
+                  source={require("../../assets/hastings.png")}
+                  style={{
+                    width: 100,
+                    height: 32,
+                    resizeMode: "contain",
+                    marginBottom: 12,
+                  }}
+                />
+                <View>
+                  <Text className="text-white/80 text-sm font-medium mb-1">
+                    Your Policies
+                  </Text>
+                  <Text className="text-white text-2xl font-bold" numberOfLines={1}>
+                    Insurance Portfolio
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                className="w-10 h-10 bg-gray-200 rounded-full items-center justify-center flex-shrink-0"
+                onPress={() => navigation.navigate("Support")}
+              >
+                <FontAwesome name="bell" size={18} color="#374151" />
+              </TouchableOpacity>
             </View>
-          </Animated.View>
 
-          {/* Policy Cards Section */}
-          <View className="mx-6 mb-8">
-            {/* Policy Cards */}
-            {mockPolicies.map((policy, index) => (
-            <Animated.View
-              key={policy.id}
-              entering={FadeInUp.delay(index * 100).duration(400)}
-              className="mb-4"
-            >
-              <View
-                className="bg-white rounded-2xl p-5"
+            {/* Stats Cards */}
+            <View className="flex-row gap-3 mb-4">
+              <Animated.View
+                entering={FadeInUp.delay(100).duration(400)}
+                className="flex-1 bg-white/95 rounded-xl p-4"
                 style={{
                   shadowColor: "#000",
                   shadowOffset: { width: 0, height: 2 },
@@ -196,125 +219,236 @@ const MyPoliciesScreen = () => {
                   elevation: 4,
                 }}
               >
-                {/* Policy Header */}
-                <View className="flex-row items-center justify-between mb-4">
-                  <View className="flex-row items-center flex-1">
-                    {/* Icon */}
-                    <View
-                      className="w-12 h-12 rounded-full items-center justify-center mr-3"
-                      style={{
-                        backgroundColor:
-                          policy.type === "Car Insurance"
-                            ? "#EFF6FF"
-                            : policy.type === "Home Insurance"
-                            ? "#FFF7ED"
-                            : "#F3F4F6",
-                      }}
-                    >
-                      <FontAwesome
-                        name={policy.icon as any}
-                        size={24}
-                        color={
-                          policy.type === "Car Insurance"
-                            ? "#2563EB"
-                            : policy.type === "Home Insurance"
-                            ? "#F97316"
-                            : "#6B7280"
-                        }
-                      />
-                    </View>
+                <Text className="text-gray-500 text-xs font-medium mb-1">
+                  Total Policies
+                </Text>
+                <Text className="text-2xl font-bold text-gray-900">
+                  {totalPolicies}
+                </Text>
+              </Animated.View>
+              <Animated.View
+                entering={FadeInUp.delay(200).duration(400)}
+                className="flex-1 bg-white/95 rounded-xl p-4"
+                style={{
+                  shadowColor: "#000",
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.1,
+                  shadowRadius: 8,
+                  elevation: 4,
+                }}
+              >
+                <Text className="text-gray-500 text-xs font-medium mb-1">
+                  Active
+                </Text>
+                <Text className="text-2xl font-bold text-green-600">
+                  {activePolicies}
+                </Text>
+              </Animated.View>
+            </View>
 
-                    {/* Title and Details */}
-                    <View className="flex-1">
-                      <Text className="text-lg font-bold text-gray-900">
-                        {policy.title}
-                      </Text>
-                      <Text className="text-sm text-gray-600 mt-1">
-                        {policy.details}
-                      </Text>
-                    </View>
+            {/* Search Bar */}
+            <Animated.View entering={FadeInUp.delay(300).duration(400)}>
+              <View className="bg-white rounded-xl px-4 py-3 flex-row items-center">
+                <FontAwesome name="search" size={16} color="#9CA3AF" />
+                <TextInput
+                  className="flex-1 ml-3 text-gray-900"
+                  placeholder="Search policies..."
+                  placeholderTextColor="#9CA3AF"
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  style={{ fontSize: 14 }}
+                />
+                {searchQuery.length > 0 && (
+                  <TouchableOpacity onPress={() => setSearchQuery("")}>
+                    <FontAwesome name="times-circle" size={16} color="#9CA3AF" />
+                  </TouchableOpacity>
+                )}
+              </View>
+            </Animated.View>
 
-                    {/* Status Badge */}
-                    <View
-                      className={`px-3 py-1 rounded-full ${
-                        policy.status === "Active"
-                          ? "bg-green-100"
-                          : "bg-yellow-100"
-                      }`}
-                    >
-                      <Text
-                        className={`text-xs font-semibold ${
-                          policy.status === "Active"
-                            ? "text-green-700"
-                            : "text-orange-600"
-                        }`}
-                      >
-                        {policy.status}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-
-                {/* Policy Number */}
-                <View className="mb-3">
-                  <Text className="text-xs text-gray-500 mb-1">
-                    Policy Number
-                  </Text>
-                  <Text className="text-base font-bold text-gray-900">
-                    {policy.policyNumber}
-                  </Text>
-                </View>
-
-                {/* Renewal Date */}
-                <View className="mb-4">
-                  <Text className="text-xs text-gray-500 mb-1">
-                    RENEWAL DATE
-                  </Text>
-                  <Text className="text-base font-bold text-gray-900">
-                    {formatDate(policy.renewalDate)}
-                  </Text>
-                </View>
-
-                {/* Manage Policy Button */}
+            {/* Filter Chips */}
+            <Animated.View
+              entering={FadeInUp.delay(400).duration(400)}
+              className="flex-row gap-2 mt-4"
+            >
+              {(["all", "car", "home"] as const).map((filter) => (
                 <TouchableOpacity
-                  className="bg-blue-600 rounded-xl py-4 px-4 flex-row items-center justify-between"
-                  onPress={() => {
-                    if (policy.type === "Car Insurance") {
-                      navigation.navigate("PolicyDetail", { policy });
-                    } else if (policy.type === "Home Insurance") {
-                      navigation.navigate("HomeInsurancePolicyDetail", {
-                        policy,
-                      });
-                    }
-                  }}
-                  activeOpacity={0.8}
+                  key={filter}
+                  className={`px-4 py-2 rounded-full ${
+                    selectedFilter === filter
+                      ? "bg-indigo-600"
+                      : "bg-white"
+                  }`}
+                  onPress={() => setSelectedFilter(filter)}
                   style={{
-                    shadowColor: "#2563EB",
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.2,
-                    shadowRadius: 6,
-                    elevation: 4,
+                    shadowColor: "#000",
+                    shadowOffset: { width: 0, height: 1 },
+                    shadowOpacity: selectedFilter === filter ? 0.2 : 0.05,
+                    shadowRadius: 2,
+                    elevation: selectedFilter === filter ? 3 : 1,
                   }}
                 >
-                  <Text className="text-white font-semibold text-base">
-                    Manage Policy
+                  <Text
+                    className={`text-xs font-semibold ${
+                      selectedFilter === filter
+                        ? "text-white"
+                        : "text-gray-700"
+                    }`}
+                  >
+                    {filter === "all"
+                      ? "All"
+                      : filter === "car"
+                      ? "Car"
+                      : "Home"}
                   </Text>
-                  <FontAwesome name="chevron-right" size={16} color="#FFFFFF" />
                 </TouchableOpacity>
-              </View>
-                </Animated.View>
-            ))}
+              ))}
+            </Animated.View>
+          </Animated.View>
 
-            {/* Add Another Policy Button */}
-            <Animated.View entering={FadeInUp.delay(400).duration(400)}>
+          {/* Policy Cards Section */}
+          <View className="px-6">
+            {filteredPolicies.length === 0 ? (
+              <Animated.View
+                entering={FadeInUp.delay(500).duration(400)}
+                className="bg-white rounded-2xl p-8 items-center"
+              >
+                <FontAwesome name="file-text-o" size={48} color="#D1D5DB" />
+                <Text className="text-gray-500 text-base font-medium mt-4">
+                  No policies found
+                </Text>
+                <Text className="text-gray-400 text-sm text-center mt-2">
+                  Try adjusting your search or filters
+                </Text>
+              </Animated.View>
+            ) : (
+              filteredPolicies.map((policy, index) => (
+                <Animated.View
+                  key={policy.id}
+                  entering={FadeInUp.delay(500 + index * 100).duration(400)}
+                  className="mb-3"
+                >
+                  <TouchableOpacity
+                    className="bg-white rounded-xl p-4"
+                    style={{
+                      shadowColor: "#000",
+                      shadowOffset: { width: 0, height: 1 },
+                      shadowOpacity: 0.08,
+                      shadowRadius: 4,
+                      elevation: 2,
+                    }}
+                    onPress={() => {
+                      if (policy.type === "Car Insurance") {
+                        navigation.navigate("PolicyDetail", { policy });
+                      } else if (policy.type === "Home Insurance") {
+                        navigation.navigate("HomeInsurancePolicyDetail", {
+                          policy,
+                        });
+                      }
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <View className="flex-row items-start justify-between">
+                      {/* Left Section */}
+                      <View className="flex-1 flex-row items-start">
+                        {/* Icon with colored border */}
+                        <View
+                          className="w-14 h-14 rounded-xl items-center justify-center mr-3"
+                          style={{
+                            backgroundColor:
+                              policy.type === "Car Insurance"
+                                ? "#EEF2FF"
+                                : "#FEF3F2",
+                            borderWidth: 2,
+                            borderColor:
+                              policy.type === "Car Insurance"
+                                ? "#6366F1"
+                                : "#F97316",
+                          }}
+                        >
+                          <FontAwesome
+                            name={policy.icon as any}
+                            size={20}
+                            color={
+                              policy.type === "Car Insurance"
+                                ? "#6366F1"
+                                : "#F97316"
+                            }
+                          />
+                        </View>
+
+                        {/* Policy Info */}
+                        <View className="flex-1">
+                          <View className="flex-row items-center mb-1">
+                            <Text className="text-base font-bold text-gray-900 mr-2">
+                              {policy.title}
+                            </Text>
+                            <View
+                              className={`px-2 py-0.5 rounded ${
+                                policy.status === "Active"
+                                  ? "bg-green-100"
+                                  : "bg-yellow-100"
+                              }`}
+                            >
+                              <Text
+                                className={`text-xs font-semibold ${
+                                  policy.status === "Active"
+                                    ? "text-green-700"
+                                    : "text-orange-600"
+                                }`}
+                              >
+                                {policy.status}
+                              </Text>
+                            </View>
+                          </View>
+                          <Text className="text-sm text-gray-600 mb-2">
+                            {policy.details}
+                          </Text>
+                          <View className="flex-row items-center gap-4">
+                            <View>
+                              <Text className="text-xs text-gray-400 mb-0.5">
+                                Policy #
+                              </Text>
+                              <Text className="text-xs font-semibold text-gray-700">
+                                {policy.policyNumber}
+                              </Text>
+                            </View>
+                            <View>
+                              <Text className="text-xs text-gray-400 mb-0.5">
+                                Renews
+                              </Text>
+                              <Text className="text-xs font-semibold text-gray-700">
+                                {formatDate(policy.renewalDate)}
+                              </Text>
+                            </View>
+                          </View>
+                        </View>
+                      </View>
+
+                      {/* Right Arrow */}
+                      <View className="ml-2 pt-1">
+                        <FontAwesome
+                          name="chevron-right"
+                          size={14}
+                          color="#D1D5DB"
+                        />
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                </Animated.View>
+              ))
+            )}
+
+            {/* Add Policy Button */}
+            <Animated.View entering={FadeInUp.delay(800).duration(400)}>
               <TouchableOpacity
-                className="border-2 border-dashed border-gray-300 rounded-2xl py-5 px-5 flex-row items-center justify-center bg-gray-50"
+                className="border-2 border-dashed border-indigo-300 rounded-xl py-4 px-4 flex-row items-center justify-center bg-indigo-50/50 mt-2"
                 onPress={() => navigation.navigate("GetQuote")}
                 activeOpacity={0.7}
               >
-                <FontAwesome name="plus" size={20} color="#6B7280" />
-                <Text className="text-gray-600 font-semibold text-base ml-2">
-                  Add another policy
+                <FontAwesome name="plus-circle" size={18} color="#6366F1" />
+                <Text className="text-indigo-600 font-semibold text-sm ml-2">
+                  Add New Policy
                 </Text>
               </TouchableOpacity>
             </Animated.View>
