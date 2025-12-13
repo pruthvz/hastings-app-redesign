@@ -7,8 +7,6 @@ import {
   Image,
   Modal,
   TextInput,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -28,43 +26,17 @@ interface HomeScreenProps {
   navigation: any;
 }
 
-interface QuickAction {
-  id: string;
-  title: string;
-  iconName: React.ComponentProps<typeof FontAwesome>["name"];
-  color: string;
-  route: string;
-}
-
-interface PolicyDetails {
+interface Policy {
   id: string;
   type: string;
-  number: string;
-  holder: string;
-  address: string;
-  drivers: string[];
-  vehicle: {
-    make: string;
-    model: string;
-    year: number;
-    registration: string;
-    use: string;
-    annualMileage: number;
-  };
-  coverType: string;
-  coverAmount: string;
-  noClaimsDiscount: number;
-  paymentType: string;
-  nextPayment: string;
-  startDate: string;
-  expiryDate: string;
-  status: string;
-  premium: number;
   title: string;
+  details: string;
   policyNumber: string;
-  cover: string;
-  add_ons: string[];
-  documents: { id: string; name: string; date: string }[];
+  renewalDate: string;
+  status: "Active" | "Review";
+  icon: React.ComponentProps<typeof FontAwesome>["name"];
+  iconColor: string;
+  bgColor: string;
 }
 
 // Chat message interface
@@ -95,10 +67,7 @@ const getBotResponse = (userMessage: string): string => {
 };
 
 export default function HomeScreen({ navigation }: HomeScreenProps) {
-  // Animation values for organic shape
-  const rotation = useSharedValue(0);
-  const scale = useSharedValue(1);
-  const translateX = useSharedValue(0);
+  const userName = "Arthur";
 
   // Chat state
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -113,32 +82,37 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   ]);
   const [messageInput, setMessageInput] = useState("");
 
+  // Animation values for organic shape
+  const rotation = useSharedValue(0);
+  const translateY = useSharedValue(0);
+  const scale = useSharedValue(1);
+
   useEffect(() => {
-    // Subtle swaying motion (gentle tilt left and right)
+    // Subtle swaying motion (gentle tilt)
     rotation.value = withRepeat(
       withSequence(
-        withTiming(3, { duration: 8000, easing: Easing.inOut(Easing.sin) }),
-        withTiming(-3, { duration: 8000, easing: Easing.inOut(Easing.sin) })
+        withTiming(2, { duration: 10000, easing: Easing.inOut(Easing.sin) }),
+        withTiming(-2, { duration: 10000, easing: Easing.inOut(Easing.sin) })
       ),
       -1,
       true
     );
 
-    // Very gentle breathing scale animation
+    // Very gentle floating vertical motion
+    translateY.value = withRepeat(
+      withSequence(
+        withTiming(-8, { duration: 8000, easing: Easing.inOut(Easing.sin) }),
+        withTiming(8, { duration: 8000, easing: Easing.inOut(Easing.sin) })
+      ),
+      -1,
+      true
+    );
+
+    // Minimal pulsing scale
     scale.value = withRepeat(
       withSequence(
-        withTiming(1.02, { duration: 6000, easing: Easing.inOut(Easing.quad) }),
-        withTiming(0.98, { duration: 6000, easing: Easing.inOut(Easing.quad) })
-      ),
-      -1,
-      true
-    );
-
-    // Minimal horizontal drift
-    translateX.value = withRepeat(
-      withSequence(
-        withTiming(5, { duration: 12000, easing: Easing.inOut(Easing.sin) }),
-        withTiming(-5, { duration: 12000, easing: Easing.inOut(Easing.sin) })
+        withTiming(0.98, { duration: 7000, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1.02, { duration: 7000, easing: Easing.inOut(Easing.quad) })
       ),
       -1,
       true
@@ -149,97 +123,51 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     return {
       transform: [
         { rotate: `${rotation.value}deg` },
+        { translateY: translateY.value },
         { scaleX: scale.value * 1.2 },
         { scaleY: scale.value * 0.8 },
-        { translateX: translateX.value },
       ],
     };
   });
 
-  const getActionGradient = (actionId: string) => {
-    switch (actionId) {
-      case "1": // New Claim
-        return ["#DC2626", "#B91C1C"];
-      case "2": // Policies
-        return ["#2563EB", "#1D4ED8"];
-      case "3": // Payments
-        return ["#059669", "#047857"];
-      case "4": // Support
-        return ["#7C3AED", "#6D28D9"];
-      default:
-        return ["#2563EB", "#1D4ED8"];
-    }
-  };
-
-  const quickActions: QuickAction[] = [
+  const policies: Policy[] = [
     {
       id: "1",
-      title: "New Claim",
-      iconName: "exclamation-triangle",
-      color: "#FFFFFF",
-      route: "NewClaim",
+      type: "Car Insurance",
+      title: "Car Insurance",
+      details: "Honda Jazz",
+      policyNumber: "HD-884291-C",
+      renewalDate: "12 Oct 2024",
+      status: "Active",
+      icon: "car",
+      iconColor: "#2563EB",
+      bgColor: "#EFF6FF",
     },
     {
       id: "2",
-      title: "Policies",
-      iconName: "shield",
-      color: "#FFFFFF",
-      route: "My Policies",
+      type: "Home Insurance",
+      title: "Home Insurance",
+      details: "12 Oak Lane",
+      policyNumber: "HD-992104-H",
+      renewalDate: "05 Jan 2025",
+      status: "Active",
+      icon: "home",
+      iconColor: "#DC2626",
+      bgColor: "#FEF2F2",
     },
     {
       id: "3",
-      title: "Payments",
-      iconName: "credit-card",
-      color: "#FFFFFF",
-      route: "RenewPolicy",
-    },
-    {
-      id: "4",
-      title: "Support",
-      iconName: "headphones",
-      color: "#FFFFFF",
-      route: "Support",
+      type: "Pet Insurance",
+      title: "Pet Insurance",
+      details: "Bella",
+      policyNumber: "HD-773821-P",
+      renewalDate: "01 Nov 2024",
+      status: "Review",
+      icon: "paw",
+      iconColor: "#059669",
+      bgColor: "#ECFDF5",
     },
   ];
-
-  const mainPolicy: PolicyDetails = {
-    id: "1",
-    type: "Car Insurance",
-    number: "HD-CAR-2024-001578",
-    holder: "Sarah Johnson",
-    address: "42 Maple Street, London, SW1A 1AA",
-    drivers: [
-      "Sarah Johnson (Main)",
-      "Mark Johnson (Named)",
-      "Emma Johnson (Young)",
-    ],
-    vehicle: {
-      make: "Tesla",
-      model: "Model 3",
-      year: 2023,
-      registration: "SJ23 HDI",
-      use: "Social, Domestic & Pleasure + Commuting",
-      annualMileage: 12000,
-    },
-    coverType: "Comprehensive Plus",
-    coverAmount: "Up to £50,000",
-    noClaimsDiscount: 9,
-    paymentType: "Monthly Direct Debit",
-    nextPayment: "15th December 2024",
-    startDate: "15/12/2023",
-    expiryDate: "15/12/2025",
-    status: "Active",
-    premium: 89.5,
-    title: "2023 Tesla Model 3",
-    policyNumber: "HD-CAR-2024-001578",
-    cover: "Comprehensive Plus",
-    add_ons: ["Breakdown Cover", "Legal Protection", "Courtesy Car"],
-    documents: [
-      { id: "1", name: "Policy Document", date: "15/12/2023" },
-      { id: "2", name: "Insurance Certificate", date: "15/12/2023" },
-      { id: "3", name: "Payment Schedule", date: "15/12/2023" },
-    ],
-  };
 
   const sendMessage = () => {
     if (messageInput.trim()) {
@@ -267,6 +195,11 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     }
   };
 
+  const formatDate = (dateString: string) => {
+    // Convert "12 Oct 2024" format to "12 Oct 2024" (already formatted)
+    return dateString;
+  };
+
   return (
     <View className="flex-1 bg-white">
       {/* Subtle gradient overlay */}
@@ -277,9 +210,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
       {/* Animated Organic Background Shape */}
       <Animated.View
-        className="absolute bg-slate-800 rounded-full opacity-100"
+        className="absolute rounded-full opacity-100"
         style={[
           {
+            backgroundColor: "#1e293b",
             top: -200,
             left: -100,
             width: 500,
@@ -289,265 +223,215 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         ]}
       />
 
-      <SafeAreaView className="flex-1">
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          className="flex-1"
-          contentContainerStyle={{ paddingBottom: 30 }}
-        >
-          {/* Clean Header */}
-          <Animated.View
-            entering={FadeInUp.duration(600)}
-            className="px-6 pt-6 pb-8"
-          >
-            {/* Logo */}
-            <Image
-              source={require("../../assets/hastings.png")}
-              style={{
-                width: 100,
-                height: 32,
-                resizeMode: "contain",
-                marginBottom: 24,
-              }}
-            />
-
-            {/* Welcome Message with readable background */}
-            <View className="bg-white/95 backdrop-blur-sm rounded-2xl p-6 shadow-lg">
-              <Text className="text-lg text-gray-600 font-medium mb-2">
-                Good afternoon,
-              </Text>
-              <Text className="text-4xl font-light text-gray-900 mb-3">
-                {mainPolicy.holder}
-              </Text>
-              <Text className="text-base text-gray-500">
-                Welcome back to your insurance dashboard
-              </Text>
-            </View>
-          </Animated.View>
-
-          {/* Policy Overview - Single Clean Card */}
-          <Animated.View
-            entering={FadeInUp.delay(200).duration(600)}
-            className="mx-6 mb-8"
-          >
-            <View className=" bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-2xl font-light text-gray-900">
-                Your Policy
-              </Text>
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        {/* Header Section */}
+        <View className="px-6 pt-6 pb-8">
+          {/* Header Icons */}
+          <View className="flex-row items-center justify-between mb-6">
+            {/* Hastings Logo */}
+            <View className="w-32 h-10">
+              <Image
+                source={require("../../assets/hastings.png")}
+                style={{ width: "100%", height: "100%", resizeMode: "contain" }}
+              />
             </View>
 
-            <View
-              className="bg-white/95 backdrop-blur-sm rounded-2xl p-6"
-              style={{
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.15,
-                shadowRadius: 24,
-                elevation: 8,
-              }}
+            {/* Phone Icon */}
+            <TouchableOpacity
+              className="w-12 h-12 bg-white/10 rounded-full items-center justify-center border border-white/20"
+              onPress={() => navigation.navigate("Support")}
             >
-              {/* Vehicle Info with Professional Status */}
-              <View className="mb-6">
-                <View className="flex-row items-center justify-between mb-3">
-                  <Text className="text-xl font-semibold text-gray-900">
-                    {mainPolicy.vehicle.year} {mainPolicy.vehicle.make}{" "}
-                    {mainPolicy.vehicle.model}
-                  </Text>
-                  <View className="bg-blue-100 px-3 py-1 rounded-full">
-                    <Text className="text-blue-800 text-sm font-medium">
-                      {mainPolicy.vehicle.registration}
-                    </Text>
-                  </View>
-                </View>
+              <FontAwesome name="phone" size={18} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
 
-                {/* Professional Status Indicator */}
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center bg-green-50 px-3 py-1 rounded-full border border-green-200">
-                    <View className="w-2 h-2 bg-green-500 rounded-full mr-2" />
-                    <Text className="text-green-700 text-sm font-medium">
-                      Active
-                    </Text>
-                  </View>
-                  <Text className="text-gray-600">{mainPolicy.coverType}</Text>
-                </View>
-              </View>
+          {/* Greeting */}
+          <View className="mb-2">
+            <Text className="text-white text-4xl font-bold">
+              Hello, {userName}
+            </Text>
+          </View>
 
-              {/* Key Stats - Clean Row */}
-              <View className="flex-row justify-between py-4 border-t border-gray-100">
-                <View className="items-center">
-                  <Text className="text-2xl font-light text-gray-900">
-                    £{mainPolicy.premium}
-                  </Text>
-                  <Text className="text-sm text-gray-500 mt-1">Monthly</Text>
-                </View>
+          {/* Subtitle */}
+          <Text className="text-white/90 text-base">
+            Here are your insurance policies
+          </Text>
+        </View>
 
-                <View className="items-center">
-                  <Text className="text-2xl font-light text-gray-900">
-                    {mainPolicy.noClaimsDiscount}
-                  </Text>
-                  <Text className="text-sm text-gray-500 mt-1">Years NCB</Text>
-                </View>
-
-                <View className="items-center">
-                  <Text className="text-2xl font-light text-gray-900">
-                    {mainPolicy.drivers.length}
-                  </Text>
-                  <Text className="text-sm text-gray-500 mt-1">Drivers</Text>
-                </View>
-              </View>
-
-              {/* Important Date */}
-              <View className="pt-4 border-t border-gray-100 mb-6">
-                <View className="flex-row justify-between items-center">
-                  <View>
-                    <Text className="text-sm text-gray-500">Next Payment</Text>
-                    <Text className="text-lg font-medium text-gray-900">
-                      {mainPolicy.nextPayment}
-                    </Text>
-                  </View>
-                  <View className="items-end">
-                    <Text className="text-sm text-gray-500">Renewal</Text>
-                    <Text className="text-lg font-medium text-orange-600">
-                      {mainPolicy.expiryDate}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* Clean Action Buttons */}
-              <View className="pt-4 border-t border-gray-100">
-                <Text className="text-sm text-gray-600 font-medium mb-4">
-                  Policy Actions
-                </Text>
-                <View className="space-y-3">
-                  <TouchableOpacity
-                    className="bg-blue-600 rounded-xl p-4 flex-row items-center justify-between"
-                    onPress={() =>
-                      navigation.navigate("PolicyDetail", {
-                        policy: mainPolicy,
-                      })
-                    }
-                    style={{
-                      shadowColor: "#2563EB",
-                      shadowOffset: { width: 0, height: 2 },
-                      shadowOpacity: 0.2,
-                      shadowRadius: 6,
-                      elevation: 4,
-                    }}
-                  >
-                    <View className="flex-row items-center">
-                      <FontAwesome name="eye" size={18} color="white" />
-                      <Text className="text-white font-semibold text-base ml-3">
-                        View Full Policy Details
-                      </Text>
-                    </View>
-                    <FontAwesome name="chevron-right" size={16} color="white" />
-                  </TouchableOpacity>
-
-                  <View className="flex-row space-x-3">
-                    <TouchableOpacity
-                      className="flex-1 bg-gray-50 border border-gray-200 rounded-xl p-4 items-center"
-                      onPress={() => navigation.navigate("Documents")}
-                      style={{
-                        shadowColor: "#000",
-                        shadowOffset: { width: 0, height: 1 },
-                        shadowOpacity: 0.05,
-                        shadowRadius: 3,
-                        elevation: 2,
-                      }}
-                    >
-                      <FontAwesome name="file-text" size={18} color="#6B7280" />
-                      <Text className="text-gray-700 font-medium text-sm mt-2 text-center">
-                        Documents
-                      </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      className="flex-1 bg-green-50 border border-green-200 rounded-xl p-4 items-center"
-                      onPress={() => navigation.navigate("UploadDocuments")}
-                      style={{
-                        shadowColor: "#000",
-                        shadowOffset: { width: 0, height: 1 },
-                        shadowOpacity: 0.05,
-                        shadowRadius: 3,
-                        elevation: 2,
-                      }}
-                    >
-                      <FontAwesome name="upload" size={18} color="#059669" />
-                      <Text className="text-green-700 font-medium text-sm mt-2 text-center">
-                        Upload
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              </View>
-            </View>
-          </Animated.View>
-
-          {/* Simple Action Buttons */}
-          <Animated.View
-            entering={FadeInUp.delay(400).duration(600)}
-            className="mx-6 mb-8"
-          >
-            <View className=" px-4 py-3 mb-4 self-start shadow-sm">
-              <Text className="text-2xl font-light text-gray-900">
-                Quick Actions
-              </Text>
-            </View>
-
-            <View className="space-y-3">
-              {quickActions.map((action, index) => (
-                <Animated.View
-                  key={action.id}
-                  entering={FadeInRight.delay(500 + index * 100).duration(400)}
-                >
-                  <TouchableOpacity
-                    onPress={() => navigation.navigate(action.route)}
-                    className="bg-white/95 backdrop-blur-sm rounded-xl p-4 flex-row items-center"
-                    style={{
-                      shadowColor: "#000",
-                      shadowOffset: { width: 0, height: 2 },
-                      shadowOpacity: 0.1,
-                      shadowRadius: 12,
-                      elevation: 4,
-                    }}
-                    activeOpacity={0.7}
-                  >
+        {/* Main Content Area */}
+        <ScrollView
+          className="flex-1"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 100 }}
+        >
+        <View className="px-6 pt-6">
+          {/* Policy Cards */}
+          {policies.map((policy, index) => (
+            <Animated.View
+              key={policy.id}
+              entering={FadeInUp.delay(index * 100).duration(400)}
+              className="mb-4"
+            >
+              <View
+                className="bg-white rounded-2xl p-5"
+                style={{
+                  shadowColor: "#000",
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.1,
+                  shadowRadius: 8,
+                  elevation: 4,
+                }}
+              >
+                {/* Policy Header */}
+                <View className="flex-row items-center justify-between mb-4">
+                  <View className="flex-row items-center flex-1">
+                    {/* Icon */}
                     <View
-                      className="w-12 h-12 rounded-full items-center justify-center mr-4"
-                      style={{
-                        backgroundColor: getActionGradient(action.id)[0] + "20",
-                      }}
+                      className="w-12 h-12 rounded-full items-center justify-center mr-3"
+                      style={{ backgroundColor: policy.bgColor }}
                     >
                       <FontAwesome
-                        name={action.iconName}
-                        size={20}
-                        color={getActionGradient(action.id)[0]}
+                        name={policy.icon as any}
+                        size={24}
+                        color={policy.iconColor}
                       />
                     </View>
 
-                    <Text className="text-lg font-medium text-gray-900 flex-1">
-                      {action.title}
-                    </Text>
+                    {/* Title and Details */}
+                    <View className="flex-1">
+                      <Text className="text-lg font-bold text-gray-900">
+                        {policy.title}
+                      </Text>
+                      <Text className="text-sm text-gray-600 mt-1">
+                        {policy.details}
+                      </Text>
+                    </View>
 
-                    <FontAwesome
-                      name="chevron-right"
-                      size={16}
-                      color="#9CA3AF"
-                    />
-                  </TouchableOpacity>
-                </Animated.View>
-              ))}
-            </View>
+                    {/* Status Badge */}
+                    <View
+                      className={`px-3 py-1 rounded-full ${
+                        policy.status === "Active"
+                          ? "bg-green-100"
+                          : "bg-yellow-100"
+                      }`}
+                    >
+                      <Text
+                        className={`text-xs font-semibold ${
+                          policy.status === "Active"
+                            ? "text-green-700"
+                            : "text-orange-600"
+                        }`}
+                      >
+                        {policy.status}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* Policy Number */}
+                <View className="mb-3">
+                  <Text className="text-xs text-gray-500 mb-1">
+                    Policy Number
+                  </Text>
+                  <Text className="text-base font-bold text-gray-900">
+                    {policy.policyNumber}
+                  </Text>
+                </View>
+
+                {/* Renewal Date */}
+                <View className="mb-4">
+                  <Text className="text-xs text-gray-500 mb-1">
+                    RENEWAL DATE
+                  </Text>
+                  <Text className="text-base font-bold text-gray-900">
+                    {formatDate(policy.renewalDate)}
+                  </Text>
+                </View>
+
+                {/* Manage Policy Button */}
+                <TouchableOpacity
+                  className={`rounded-xl py-4 px-4 flex-row items-center justify-between ${
+                    policy.status === "Review"
+                      ? "bg-white border-2"
+                      : ""
+                  }`}
+                  style={
+                    policy.status === "Review"
+                      ? { borderColor: policy.iconColor }
+                      : policy.type === "Car Insurance"
+                      ? { backgroundColor: "#2563EB" }
+                      : policy.type === "Home Insurance"
+                      ? { backgroundColor: "#DC2626" }
+                      : { backgroundColor: "#059669" }
+                  }
+                  onPress={() => {
+                    if (policy.type === "Car Insurance") {
+                      navigation.navigate("PolicyDetail", { policy });
+                    } else if (policy.type === "Home Insurance") {
+                      navigation.navigate("HomeInsurancePolicyDetail", {
+                        policy,
+                      });
+                    } else {
+                      navigation.navigate("My Policies");
+                    }
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    className={`font-semibold text-base ${
+                      policy.status === "Review"
+                        ? ""
+                        : "text-white"
+                    }`}
+                    style={
+                      policy.status === "Review"
+                        ? { color: policy.iconColor }
+                        : undefined
+                    }
+                  >
+                    {policy.status === "Review" ? "Check Status" : "Manage Policy"}
+                  </Text>
+                  <FontAwesome
+                    name="chevron-right"
+                    size={16}
+                    color={
+                      policy.status === "Review"
+                        ? policy.iconColor
+                        : "#FFFFFF"
+                    }
+                  />
+                </TouchableOpacity>
+              </View>
+            </Animated.View>
+          ))}
+
+          {/* Add Another Policy Button */}
+          <Animated.View entering={FadeInUp.delay(400).duration(400)}>
+            <TouchableOpacity
+              className="border-2 border-dashed rounded-2xl py-5 px-5 flex-row items-center justify-center"
+              style={{
+                borderColor: "#E5E7EB",
+                backgroundColor: "#F9FAFB",
+              }}
+              onPress={() => navigation.navigate("My Policies")}
+              activeOpacity={0.7}
+            >
+              <FontAwesome name="plus" size={20} color="#6B7280" />
+              <Text className="text-gray-600 font-semibold text-base ml-2">
+                Add another policy
+              </Text>
+            </TouchableOpacity>
           </Animated.View>
+        </View>
         </ScrollView>
       </SafeAreaView>
 
       {/* Floating Chat Button */}
       <TouchableOpacity
-        className="absolute bottom-8 right-6 w-14 h-14 bg-blue-600 rounded-full items-center justify-center"
+        className="absolute bottom-8 right-6 w-14 h-14 rounded-full items-center justify-center"
         style={{
-          shadowColor: "#2563EB",
+          backgroundColor: "#DC2626",
+          shadowColor: "#DC2626",
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: 0.3,
           shadowRadius: 12,
@@ -563,7 +447,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         <View className="flex-1 justify-end bg-black/50">
           <View className="bg-white rounded-t-3xl" style={{ height: "70%" }}>
             {/* Chat Header */}
-            <View className="bg-blue-600 px-6 py-4 flex-row items-center justify-between rounded-t-3xl">
+            <View
+              className="px-6 py-4 flex-row items-center justify-between rounded-t-3xl"
+              style={{ backgroundColor: "#041938" }}
+            >
               <View className="flex-row items-center">
                 <View className="w-8 h-8 bg-white/20 rounded-full items-center justify-center mr-3">
                   <FontAwesome name="user-circle" size={16} color="white" />
@@ -572,7 +459,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   <Text className="text-white font-semibold text-lg">
                     Live Chat
                   </Text>
-                  <Text className="text-blue-100 text-sm">
+                  <Text className="text-white/70 text-sm">
                     Hastings Assistant
                   </Text>
                 </View>
@@ -600,10 +487,13 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                 >
                   <View
                     className={`max-w-4/5 p-3 rounded-2xl ${
-                      message.isUser
-                        ? "bg-blue-600 rounded-br-md"
-                        : "bg-gray-100 rounded-bl-md"
+                      message.isUser ? "rounded-br-md" : "bg-gray-100 rounded-bl-md"
                     }`}
+                    style={
+                      message.isUser
+                        ? { backgroundColor: "#2563EB" }
+                        : undefined
+                    }
                   >
                     <Text
                       className={`text-sm ${
@@ -636,12 +526,13 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   style={{ fontSize: 14, maxHeight: 80 }}
                 />
                 <TouchableOpacity
-                  className="w-10 h-10 bg-blue-600 rounded-full items-center justify-center"
-                  onPress={sendMessage}
-                  disabled={!messageInput.trim()}
+                  className="w-10 h-10 rounded-full items-center justify-center"
                   style={{
+                    backgroundColor: "#2563EB",
                     opacity: messageInput.trim() ? 1 : 0.5,
                   }}
+                  onPress={sendMessage}
+                  disabled={!messageInput.trim()}
                 >
                   <FontAwesome name="send" size={14} color="white" />
                 </TouchableOpacity>

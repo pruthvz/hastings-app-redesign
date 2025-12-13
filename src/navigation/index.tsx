@@ -12,6 +12,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { FontAwesome } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import LoginScreen from "../screens/LoginScreen";
+import RegisterScreen from "../screens/RegisterScreen";
 import HomeScreen from "../screens/HomeScreen";
 import MyPoliciesScreen from "../screens/MyPoliciesScreen";
 import ClaimsScreen from "../screens/ClaimsScreen";
@@ -144,6 +146,7 @@ function TabNavigator() {
 export default function Navigation() {
   return (
     <Stack.Navigator
+      initialRouteName="Login"
       screenOptions={{
         headerStyle: {
           backgroundColor: "#FFFFFF",
@@ -159,6 +162,16 @@ export default function Navigation() {
         cardStyle: { backgroundColor: "#FAFAFA" },
       }}
     >
+      <Stack.Screen
+        name="Login"
+        component={LoginScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="Register"
+        component={RegisterScreen}
+        options={{ headerShown: false }}
+      />
       <Stack.Screen
         name="Main"
         component={TabNavigator}
@@ -191,22 +204,22 @@ export default function Navigation() {
       <Stack.Screen
         name="NewClaim"
         component={NewClaimScreen}
-        options={{ title: "Submit New Claim" }}
+        options={{ headerShown: false }}
       />
       <Stack.Screen
         name="RenewPolicy"
         component={RenewPolicyScreen}
-        options={{ title: "Renew Policy" }}
+        options={{ headerShown: false }}
       />
       <Stack.Screen
         name="Support"
         component={SupportScreen}
-        options={{ title: "Help & Support" }}
+        options={{ headerShown: false }}
       />
       <Stack.Screen
         name="Documents"
         component={DocumentScreen}
-        options={{ title: "My Documents" }}
+        options={{ headerShown: false }}
       />
     </Stack.Navigator>
   );

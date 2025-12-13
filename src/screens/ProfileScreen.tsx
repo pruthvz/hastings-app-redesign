@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useRef } from "react";
 import {
   View,
   Text,
@@ -10,248 +10,66 @@ import {
   Alert,
   Modal,
   TextInput,
-  KeyboardAvoidingView,
-  Platform,
+  Linking,
+  PanResponder,
+  Dimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import { LinearGradient } from "expo-linear-gradient";
-import Animated, {
-  FadeInUp,
-  FadeInRight,
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withTiming,
-  withSequence,
-  Easing,
-} from "react-native-reanimated";
+import Animated, { FadeInUp } from "react-native-reanimated";
 import { FontAwesome } from "@expo/vector-icons";
+import { useTextSize } from "../context/TextSizeContext";
+import { useScaledFontSize } from "../hooks/useScaledFontSize";
 
 // Mock user data
 const userData = {
-  name: "Sarah Johnson",
-  email: "sarah.johnson@example.com",
+  name: "Arthur Dent",
+  email: "arthur.dent@example.com",
   phone: "+44 7123 456789",
   address: "42 Maple Street, London, SW1A 1AA",
   dateOfBirth: "12 May 1985",
-  memberSince: "June 2021",
+  policyNumber: "8842-192",
 };
-
-// Chat message interface
-interface ChatMessage {
-  id: string;
-  message: string;
-  isUser: boolean;
-  timestamp: Date;
-}
-
-// Simple chat bot responses
-const getBotResponse = (userMessage: string): string => {
-  const message = userMessage.toLowerCase();
-
-  if (message.includes("claim") || message.includes("accident")) {
-    return "I can help you with claims! You can submit a new claim through the Claims section or check the status of existing claims. Would you like me to guide you there?";
-  } else if (message.includes("policy") || message.includes("insurance")) {
-    return "For policy information, you can view all your policies in the 'My Policies' section. I can help you understand your coverage or renewal dates.";
-  } else if (message.includes("payment") || message.includes("bill")) {
-    return "For payment-related queries, you can manage your payment methods and view payment schedules in your profile settings.";
-  } else if (message.includes("help") || message.includes("support")) {
-    return "I'm here to help! You can ask me about claims, policies, payments, or any other insurance-related questions.";
-  } else if (message.includes("hello") || message.includes("hi")) {
-    return "Hello! I'm your Hastings Direct assistant. How can I help you today?";
-  } else {
-    return "Thanks for your message! For complex queries, you might want to contact our support team directly. How else can I assist you?";
-  }
-};
-
-interface InfoItemProps {
-  icon: React.ComponentProps<typeof FontAwesome>["name"];
-  label: string;
-  value: string;
-  iconColor: string;
-}
-
-const InfoItem = ({ icon, label, value, iconColor }: InfoItemProps) => (
-  <View className="flex-row items-center p-4 border-b border-gray-100 last:border-b-0">
-    <View
-      className="w-10 h-10 rounded-full items-center justify-center mr-4"
-      style={{ backgroundColor: iconColor + "20" }}
-    >
-      <FontAwesome name={icon} size={18} color={iconColor} />
-    </View>
-    <View className="flex-1">
-      <Text className="text-sm text-gray-500 mb-1">{label}</Text>
-      <Text className="text-base font-medium text-gray-900">{value}</Text>
-    </View>
-  </View>
-);
-
-interface SettingsItemProps {
-  icon: React.ComponentProps<typeof FontAwesome>["name"];
-  title: string;
-  subtitle?: string;
-  iconColor: string;
-  rightElement?: React.ReactNode;
-  onPress?: () => void;
-  showChevron?: boolean;
-}
-
-const SettingsItem = ({
-  icon,
-  title,
-  subtitle,
-  iconColor,
-  rightElement,
-  onPress,
-  showChevron = true,
-}: SettingsItemProps) => (
-  <TouchableOpacity
-    className="flex-row items-center p-4 border-b border-gray-100 last:border-b-0"
-    onPress={onPress}
-    activeOpacity={0.7}
-  >
-    <View
-      className="w-10 h-10 rounded-full items-center justify-center mr-4"
-      style={{ backgroundColor: iconColor + "20" }}
-    >
-      <FontAwesome name={icon} size={18} color={iconColor} />
-    </View>
-    <View className="flex-1">
-      <Text className="text-base font-medium text-gray-900">{title}</Text>
-      {subtitle && (
-        <Text className="text-sm text-gray-500 mt-1">{subtitle}</Text>
-      )}
-    </View>
-    {rightElement ||
-      (showChevron && (
-        <FontAwesome name="chevron-right" size={16} color="#9CA3AF" />
-      ))}
-  </TouchableOpacity>
-);
 
 const ProfileScreen = () => {
   const navigation = useNavigation<any>();
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const { textSize, setTextSize, getFontSize } = useTextSize();
+  const fontSize = useScaledFontSize();
+  const sliderRef = useRef<View>(null);
+  const [sliderWidth, setSliderWidth] = useState(200);
+  const [isDragging, setIsDragging] = useState(false);
+  
+  // Settings states
+  const [policyReminders, setPolicyReminders] = useState(true);
+  const [emailDocuments, setEmailDocuments] = useState(false);
+  const [highContrastMode, setHighContrastMode] = useState(true);
+  const [useFaceID, setUseFaceID] = useState(false);
+  
+  // Edit modal states
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  
+  // Personal info state
+  const [personalInfo, setPersonalInfo] = useState(userData);
+  const [editForm, setEditForm] = useState(personalInfo);
 
-  // Chat state
-  const [isChatOpen, setIsChatOpen] = useState(false);
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
-    {
-      id: "1",
-      message:
-        "Hi! I'm your Hastings Direct assistant. How can I help you today?",
-      isUser: false,
-      timestamp: new Date(),
-    },
-  ]);
-  const [messageInput, setMessageInput] = useState("");
-
-  // Animation values for organic shape
-  const rotation = useSharedValue(0);
-  const translateX = useSharedValue(0);
-  const translateY = useSharedValue(0);
-  const scale = useSharedValue(1);
-
-  useEffect(() => {
-    // Gentle swaying motion
-    rotation.value = withRepeat(
-      withSequence(
-        withTiming(5, { duration: 15000, easing: Easing.inOut(Easing.sin) }),
-        withTiming(-5, { duration: 15000, easing: Easing.inOut(Easing.sin) })
-      ),
-      -1,
-      true
-    );
-
-    // Horizontal drift
-    translateX.value = withRepeat(
-      withSequence(
-        withTiming(10, { duration: 18000, easing: Easing.inOut(Easing.sin) }),
-        withTiming(-10, { duration: 18000, easing: Easing.inOut(Easing.sin) })
-      ),
-      -1,
-      true
-    );
-
-    // Vertical float
-    translateY.value = withRepeat(
-      withSequence(
-        withTiming(12, { duration: 20000, easing: Easing.inOut(Easing.quad) }),
-        withTiming(-12, { duration: 20000, easing: Easing.inOut(Easing.quad) })
-      ),
-      -1,
-      true
-    );
-
-    // Breathing scale
-    scale.value = withRepeat(
-      withSequence(
-        withTiming(1.03, { duration: 8000, easing: Easing.inOut(Easing.quad) }),
-        withTiming(0.97, { duration: 8000, easing: Easing.inOut(Easing.quad) })
-      ),
-      -1,
-      true
-    );
-  }, []);
-
-  const animatedShapeStyle = useAnimatedStyle(() => {
-    return {
-      transform: [
-        { rotate: `${rotation.value}deg` },
-        { translateX: translateX.value },
-        { translateY: translateY.value },
-        { scaleX: scale.value * 1.2 },
-        { scaleY: scale.value * 0.8 },
-      ],
-    };
-  });
-
-  const sendMessage = () => {
-    if (messageInput.trim()) {
-      const userMessage: ChatMessage = {
-        id: Date.now().toString(),
-        message: messageInput.trim(),
-        isUser: true,
-        timestamp: new Date(),
-      };
-
-      setChatMessages((prev) => [...prev, userMessage]);
-
-      // Simulate bot response after a short delay
-      setTimeout(() => {
-        const botResponse: ChatMessage = {
-          id: (Date.now() + 1).toString(),
-          message: getBotResponse(messageInput.trim()),
-          isUser: false,
-          timestamp: new Date(),
-        };
-        setChatMessages((prev) => [...prev, botResponse]);
-      }, 1000);
-
-      setMessageInput("");
-    }
+  const handleEditProfile = () => {
+    setEditForm(personalInfo);
+    setIsEditModalOpen(true);
   };
 
-  const handleDeleteAccount = () => {
-    Alert.alert(
-      "Delete Account",
-      "Are you sure you want to permanently delete your account? This action cannot be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => {
-            Alert.alert(
-              "Account Deleted",
-              "Your account has been scheduled for deletion."
-            );
-          },
-        },
-      ]
-    );
+  const handleEditField = (field: string, currentValue: string) => {
+    setEditForm(personalInfo);
+    setIsEditModalOpen(true);
+  };
+
+  const handleSaveEdit = () => {
+    setPersonalInfo(editForm);
+    Alert.alert("Success", "Your information has been updated.");
+    setIsEditModalOpen(false);
+  };
+
+  const handleCall = () => {
+    Linking.openURL("tel:03333219800");
   };
 
   const handleLogout = () => {
@@ -261,431 +79,673 @@ const ProfileScreen = () => {
     ]);
   };
 
+  const getTextSizeLabel = () => {
+    if (textSize < 0.33) return "Small";
+    if (textSize < 0.66) return "Medium";
+    return "Large";
+  };
+
+  // Handle slider value update
+  const updateSliderValue = (locationX: number) => {
+    const newValue = Math.max(0, Math.min(1, locationX / sliderWidth));
+    setTextSize(newValue);
+  };
+
+  // PanResponder for slider drag
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        setIsDragging(true);
+      },
+      onPanResponderMove: (evt) => {
+        updateSliderValue(evt.nativeEvent.locationX);
+      },
+      onPanResponderRelease: () => {
+        setIsDragging(false);
+      },
+      onPanResponderTerminate: () => {
+        setIsDragging(false);
+      },
+    })
+  ).current;
+
   return (
     <View className="flex-1 bg-white">
       <StatusBar barStyle="dark-content" />
 
-      {/* Subtle gradient overlay */}
-      <LinearGradient
-        colors={["#f8fafc", "#f1f5f9", "#e2e8f0"]}
-        className="absolute inset-0"
-      />
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        {/* Top Navigation Bar */}
+        <View className="flex-row items-center justify-between px-6 py-4 bg-white border-b border-gray-100">
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            className="flex-row items-center"
+          >
+            <FontAwesome name="arrow-left" size={18} color="#2563EB" />
+            <Text 
+              className="text-blue-600 font-medium ml-2"
+              style={{ fontSize: fontSize.base }}
+            >
+              Back
+            </Text>
+          </TouchableOpacity>
 
-      {/* Animated Organic Background Shape */}
-      <Animated.View
-        className="absolute bg-slate-800 rounded-full opacity-100"
-        style={[
-          {
-            top: -200,
-            left: -100,
-            width: 500,
-            height: 500,
-          },
-          animatedShapeStyle,
-        ]}
-      />
+          <Text 
+            className="text-2xl font-bold text-gray-900"
+            style={{ fontSize: fontSize['2xl'] }}
+          >
+            App Settings
+          </Text>
 
-      <SafeAreaView className="flex-1">
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Text 
+              className="text-blue-600 font-medium"
+              style={{ fontSize: fontSize.base }}
+            >
+              Close
+            </Text>
+          </TouchableOpacity>
+        </View>
+
         <ScrollView
           showsVerticalScrollIndicator={false}
-          className="flex-1"
           contentContainerStyle={{ paddingBottom: 30 }}
         >
-          {/* Header */}
-          <Animated.View
-            entering={FadeInUp.duration(600)}
-            className="px-6 pt-6 pb-8"
-          >
-            {/* Logo */}
-            <Image
-              source={require("../../assets/hastings.png")}
+          {/* Profile Section */}
+          <Animated.View entering={FadeInUp.duration(600)} className="mx-6 mt-6 mb-6">
+            <View
+              className="bg-blue-50 rounded-2xl p-6"
               style={{
-                width: 100,
-                height: 32,
-                resizeMode: "contain",
-                marginBottom: 24,
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
               }}
-            />
+            >
+              {/* Profile Picture */}
+              <View className="items-center mb-4">
+                <View className="relative">
+                  <View className="w-24 h-24 bg-blue-200 rounded-full items-center justify-center border-4 border-white">
+                    <Text 
+                      className="text-blue-700 font-bold"
+                      style={{ fontSize: fontSize['3xl'] }}
+                    >
+                      {personalInfo.name
+                        .split(" ")
+                        .map((n) => n[0])
+                        .join("")}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    className="absolute bottom-0 right-0 w-8 h-8 bg-blue-600 rounded-full items-center justify-center border-2 border-white"
+                    onPress={handleEditProfile}
+                  >
+                    <FontAwesome name="camera" size={12} color="white" />
+                  </TouchableOpacity>
+                </View>
+              </View>
 
-            {/* Profile Header Card */}
-            <View className="bg-white/95 backdrop-blur-sm rounded-2xl p-6 shadow-lg items-center">
-              <View className="w-20 h-20 bg-blue-100 rounded-full items-center justify-center mb-4 border-2 border-blue-200">
-                <Text className="text-blue-600 text-2xl font-bold">
-                  {userData.name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")}
+              {/* Name and Policy Number */}
+              <View className="items-center mb-4">
+                <Text 
+                  className="text-2xl font-bold text-gray-900 mb-1"
+                  style={{ fontSize: fontSize['2xl'] }}
+                >
+                  {personalInfo.name}
+                </Text>
+                <Text 
+                  className="text-gray-600"
+                  style={{ fontSize: fontSize.base }}
+                >
+                  Policy #{personalInfo.policyNumber}
                 </Text>
               </View>
 
-              <Text className="text-2xl font-semibold text-gray-900 mb-2">
-                {userData.name}
-              </Text>
-
-              <Text className="text-gray-500 mb-4">
-                Member since {userData.memberSince}
-              </Text>
-
+              {/* Edit Profile Button */}
               <TouchableOpacity
-                className="bg-blue-600 px-6 py-3 rounded-xl flex-row items-center"
-                style={{
-                  shadowColor: "#2563EB",
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.2,
-                  shadowRadius: 6,
-                  elevation: 4,
-                }}
+                className="border-2 border-blue-600 rounded-xl py-3 px-6 items-center"
+                onPress={handleEditProfile}
+                activeOpacity={0.8}
               >
-                <FontAwesome name="edit" size={16} color="white" />
-                <Text className="text-white font-semibold ml-2">
+                <Text 
+                  className="text-blue-600 font-semibold"
+                  style={{ fontSize: fontSize.base }}
+                >
                   Edit Profile
                 </Text>
               </TouchableOpacity>
             </View>
           </Animated.View>
 
-          {/* Personal Information */}
+          {/* Personal Information Section */}
           <Animated.View
             entering={FadeInUp.delay(200).duration(600)}
-            className="mx-6 mb-8"
+            className="mx-6 mb-6"
           >
-            <View className="bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-xl font-light text-gray-900">
-                Personal Information
-              </Text>
-            </View>
-
+            <Text 
+              className="text-lg font-bold text-gray-900 mb-4"
+              style={{ fontSize: fontSize.lg }}
+            >
+              Personal Information
+            </Text>
             <View
-              className="bg-white/95 backdrop-blur-sm rounded-2xl overflow-hidden"
+              className="bg-white rounded-2xl overflow-hidden"
               style={{
                 shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.15,
-                shadowRadius: 24,
-                elevation: 8,
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
               }}
             >
-              <InfoItem
-                icon="envelope"
-                label="Email Address"
-                value={userData.email}
-                iconColor="#2563EB"
-              />
-              <InfoItem
-                icon="phone"
-                label="Phone Number"
-                value={userData.phone}
-                iconColor="#059669"
-              />
-              <InfoItem
-                icon="map-marker"
-                label="Home Address"
-                value={userData.address}
-                iconColor="#DC2626"
-              />
-              <InfoItem
-                icon="calendar"
-                label="Date of Birth"
-                value={userData.dateOfBirth}
-                iconColor="#7C3AED"
-              />
+              {/* Email */}
+              <TouchableOpacity
+                className="flex-row items-center justify-between p-4 border-b border-gray-100"
+                onPress={() => handleEditField("email", personalInfo.email)}
+              >
+                <View className="flex-1">
+                  <Text 
+                    className="text-gray-500 mb-1"
+                    style={{ fontSize: fontSize.sm }}
+                  >
+                    Email Address
+                  </Text>
+                  <Text 
+                    className="text-gray-900 font-semibold"
+                    style={{ fontSize: fontSize.base }}
+                  >
+                    {personalInfo.email}
+                  </Text>
+                </View>
+                <FontAwesome name="chevron-right" size={14} color="#9CA3AF" />
+              </TouchableOpacity>
+
+              {/* Phone */}
+              <TouchableOpacity
+                className="flex-row items-center justify-between p-4 border-b border-gray-100"
+                onPress={() => handleEditField("phone", personalInfo.phone)}
+              >
+                <View className="flex-1">
+                  <Text 
+                    className="text-gray-500 mb-1"
+                    style={{ fontSize: fontSize.sm }}
+                  >
+                    Phone Number
+                  </Text>
+                  <Text 
+                    className="text-gray-900 font-semibold"
+                    style={{ fontSize: fontSize.base }}
+                  >
+                    {personalInfo.phone}
+                  </Text>
+                </View>
+                <FontAwesome name="chevron-right" size={14} color="#9CA3AF" />
+              </TouchableOpacity>
+
+              {/* Address */}
+              <TouchableOpacity
+                className="flex-row items-center justify-between p-4 border-b border-gray-100"
+                onPress={() => handleEditField("address", personalInfo.address)}
+              >
+                <View className="flex-1">
+                  <Text 
+                    className="text-gray-500 mb-1"
+                    style={{ fontSize: fontSize.sm }}
+                  >
+                    Address
+                  </Text>
+                  <Text 
+                    className="text-gray-900 font-semibold"
+                    style={{ fontSize: fontSize.base }}
+                  >
+                    {personalInfo.address}
+                  </Text>
+                </View>
+                <FontAwesome name="chevron-right" size={14} color="#9CA3AF" />
+              </TouchableOpacity>
+
+              {/* Date of Birth */}
+              <TouchableOpacity
+                className="flex-row items-center justify-between p-4"
+                onPress={() => handleEditField("dateOfBirth", personalInfo.dateOfBirth)}
+              >
+                <View className="flex-1">
+                  <Text 
+                    className="text-gray-500 mb-1"
+                    style={{ fontSize: fontSize.sm }}
+                  >
+                    Date of Birth
+                  </Text>
+                  <Text 
+                    className="text-gray-900 font-semibold"
+                    style={{ fontSize: fontSize.base }}
+                  >
+                    {personalInfo.dateOfBirth}
+                  </Text>
+                </View>
+                <FontAwesome name="chevron-right" size={14} color="#9CA3AF" />
+              </TouchableOpacity>
             </View>
           </Animated.View>
 
-          {/* Settings */}
+          {/* Notifications Section */}
           <Animated.View
             entering={FadeInUp.delay(300).duration(600)}
-            className="mx-6 mb-8"
+            className="mx-6 mb-6"
           >
-            <View className="bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-xl font-light text-gray-900">
-                Settings & Preferences
+            <View className="flex-row items-center mb-4">
+              <FontAwesome name="bell" size={20} color="#2563EB" />
+              <Text 
+                className="text-lg font-bold text-gray-900 ml-3"
+                style={{ fontSize: fontSize.lg }}
+              >
+                Notifications
               </Text>
             </View>
-
             <View
-              className="bg-white/95 backdrop-blur-sm rounded-2xl overflow-hidden"
+              className="bg-white rounded-2xl overflow-hidden"
               style={{
                 shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.15,
-                shadowRadius: 24,
-                elevation: 8,
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
               }}
             >
-              <SettingsItem
-                icon="shield"
-                title="Privacy & Security"
-                subtitle="Manage your data & security preferences"
-                iconColor="#2563EB"
-                onPress={() => {}}
-              />
-              <SettingsItem
-                icon="bell"
-                title="Push Notifications"
-                subtitle={notificationsEnabled ? "Enabled" : "Disabled"}
-                iconColor="#F59E0B"
-                rightElement={
-                  <Switch
-                    value={notificationsEnabled}
-                    onValueChange={setNotificationsEnabled}
-                    trackColor={{ false: "#E5E7EB", true: "#DBEAFE" }}
-                    thumbColor={notificationsEnabled ? "#2563EB" : "#9CA3AF"}
-                  />
-                }
-                showChevron={false}
-              />
-              <SettingsItem
-                icon="credit-card"
-                title="Payment Methods"
-                subtitle="Manage your payment options"
-                iconColor="#059669"
-                onPress={() => {}}
-              />
-              <SettingsItem
-                icon="moon-o"
-                title="Dark Mode"
-                subtitle={isDarkMode ? "Enabled" : "Disabled"}
-                iconColor="#6366F1"
-                rightElement={
-                  <Switch
-                    value={isDarkMode}
-                    onValueChange={setIsDarkMode}
-                    trackColor={{ false: "#E5E7EB", true: "#DBEAFE" }}
-                    thumbColor={isDarkMode ? "#6366F1" : "#9CA3AF"}
-                  />
-                }
-                showChevron={false}
-              />
-              <SettingsItem
-                icon="globe"
-                title="Language & Region"
-                subtitle="English (UK)"
-                iconColor="#7C3AED"
-                onPress={() => {}}
-              />
+              {/* Policy Reminders */}
+              <View className="flex-row items-center justify-between p-4 border-b border-gray-100">
+                <View className="flex-1 mr-4">
+                  <Text 
+                    className="text-gray-900 font-semibold mb-1"
+                    style={{ fontSize: fontSize.base }}
+                  >
+                    Policy Reminders
+                  </Text>
+                  <Text 
+                    className="text-gray-500"
+                    style={{ fontSize: fontSize.sm }}
+                  >
+                    Get an alert when it's time to renew
+                  </Text>
+                </View>
+                <Switch
+                  value={policyReminders}
+                  onValueChange={setPolicyReminders}
+                  trackColor={{ false: "#E5E7EB", true: "#DBEAFE" }}
+                  thumbColor={policyReminders ? "#2563EB" : "#9CA3AF"}
+                />
+              </View>
+
+              {/* Email Documents */}
+              <View className="flex-row items-center justify-between p-4">
+                <View className="flex-1 mr-4">
+                  <Text 
+                    className="text-gray-900 font-semibold mb-1"
+                    style={{ fontSize: fontSize.base }}
+                  >
+                    Email Documents
+                  </Text>
+                  <Text 
+                    className="text-gray-500"
+                    style={{ fontSize: fontSize.sm }}
+                  >
+                    Receive paperwork via email
+                  </Text>
+                </View>
+                <Switch
+                  value={emailDocuments}
+                  onValueChange={setEmailDocuments}
+                  trackColor={{ false: "#E5E7EB", true: "#DBEAFE" }}
+                  thumbColor={emailDocuments ? "#2563EB" : "#9CA3AF"}
+                />
+              </View>
             </View>
           </Animated.View>
 
-          {/* Help & Support */}
+          {/* App Display Section */}
           <Animated.View
             entering={FadeInUp.delay(400).duration(600)}
-            className="mx-6 mb-8"
+            className="mx-6 mb-6"
           >
-            <View className="bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-xl font-light text-gray-900">
-                Help & Support
+            <View className="flex-row items-center mb-4">
+              <FontAwesome name="eye" size={20} color="#2563EB" />
+              <Text 
+                className="text-lg font-bold text-gray-900 ml-3"
+                style={{ fontSize: fontSize.lg }}
+              >
+                App Display
               </Text>
             </View>
-
             <View
-              className="bg-white/95 backdrop-blur-sm rounded-2xl p-6"
+              className="bg-white rounded-2xl overflow-hidden"
               style={{
                 shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.15,
-                shadowRadius: 24,
-                elevation: 8,
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
               }}
             >
-              <View className="items-center mb-4">
-                <View className="w-12 h-12 bg-blue-100 rounded-full items-center justify-center mb-3">
-                  <FontAwesome
-                    name="question-circle"
-                    size={24}
-                    color="#2563EB"
-                  />
+              {/* Text Size */}
+              <View className="p-4 border-b border-gray-100">
+                <View className="flex-row items-center justify-between mb-3">
+                  <Text className="text-gray-900 font-semibold text-base">
+                    Text Size
+                  </Text>
+                  <View className="bg-blue-50 px-3 py-1 rounded-full">
+                    <Text className="text-blue-600 font-medium text-sm">
+                      {getTextSizeLabel()}
+                    </Text>
+                  </View>
                 </View>
-                <Text className="text-lg font-semibold text-gray-900 mb-2">
-                  Need Help?
-                </Text>
-                <Text className="text-gray-600 text-center">
-                  Our customer service team is here to assist you with any
-                  questions.
-                </Text>
+                <View className="flex-row items-center justify-between mb-3">
+                  <Text className="text-gray-500 text-sm">A-</Text>
+                  <View
+                    ref={sliderRef}
+                    className="flex-1 mx-4"
+                    onLayout={(e) => {
+                      const { width } = e.nativeEvent.layout;
+                      setSliderWidth(width);
+                    }}
+                    {...panResponder.panHandlers}
+                  >
+                    <TouchableOpacity
+                      activeOpacity={1}
+                      onPress={(e) => {
+                        updateSliderValue(e.nativeEvent.locationX);
+                      }}
+                    >
+                      <View className="relative h-2 bg-gray-200 rounded-full">
+                        <View
+                          className="absolute h-2 bg-blue-600 rounded-full"
+                          style={{ width: `${textSize * 100}%` }}
+                        />
+                        <View
+                          className="absolute w-6 h-6 bg-blue-600 rounded-full items-center justify-center"
+                          style={{
+                            left: `${textSize * 100}%`,
+                            marginLeft: -12,
+                            top: -8,
+                            shadowColor: "#2563EB",
+                            shadowOffset: { width: 0, height: 2 },
+                            shadowOpacity: 0.3,
+                            shadowRadius: 4,
+                            elevation: 4,
+                          }}
+                        >
+                          <View className="w-3 h-3 bg-white rounded-full" />
+                        </View>
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                  <Text className="text-gray-500 text-sm">A+</Text>
+                </View>
               </View>
 
-              <View className="flex-row space-x-3">
-                <TouchableOpacity
-                  className="flex-1 bg-blue-600 rounded-xl p-4 flex-row items-center justify-center"
-                  onPress={() => navigation.navigate("Support")}
-                  style={{
-                    shadowColor: "#2563EB",
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.2,
-                    shadowRadius: 6,
-                    elevation: 4,
-                  }}
-                >
-                  <FontAwesome name="comments" size={16} color="white" />
-                  <Text className="text-white font-medium ml-2">Live Chat</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  className="flex-1 bg-green-600 rounded-xl p-4 flex-row items-center justify-center"
-                  style={{
-                    shadowColor: "#059669",
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.2,
-                    shadowRadius: 6,
-                    elevation: 4,
-                  }}
-                >
-                  <FontAwesome name="phone" size={16} color="white" />
-                  <Text className="text-white font-medium ml-2">Call Us</Text>
-                </TouchableOpacity>
+              {/* High Contrast Mode */}
+              <View className="flex-row items-center justify-between p-4">
+                <View className="flex-1 mr-4">
+                  <Text className="text-gray-900 font-semibold text-base mb-1">
+                    High Contrast Mode
+                  </Text>
+                  <Text className="text-gray-500 text-sm">
+                    Make text easier to read
+                  </Text>
+                </View>
+                <Switch
+                  value={highContrastMode}
+                  onValueChange={setHighContrastMode}
+                  trackColor={{ false: "#E5E7EB", true: "#DBEAFE" }}
+                  thumbColor={highContrastMode ? "#2563EB" : "#9CA3AF"}
+                />
               </View>
             </View>
           </Animated.View>
 
-          {/* Account Actions */}
+          {/* Security Section */}
           <Animated.View
             entering={FadeInUp.delay(500).duration(600)}
-            className="mx-6 mb-8"
+            className="mx-6 mb-6"
+          >
+            <View className="flex-row items-center mb-4">
+              <FontAwesome name="lock" size={20} color="#2563EB" />
+              <Text className="text-lg font-bold text-gray-900 ml-3">
+                Security
+              </Text>
+            </View>
+            <View
+              className="bg-white rounded-2xl overflow-hidden"
+              style={{
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
+              }}
+            >
+              {/* Use Face ID */}
+              <View className="flex-row items-center justify-between p-4">
+                <View className="flex-1 mr-4">
+                  <View className="flex-row items-center mb-1">
+                    <Text className="text-gray-900 font-semibold text-base mr-2">
+                      Use Face ID
+                    </Text>
+                    <View className="w-5 h-5 bg-gray-200 rounded-full items-center justify-center">
+                      <View className="w-3 h-3 bg-gray-400 rounded-full" />
+                    </View>
+                  </View>
+                  <Text className="text-gray-500 text-sm">
+                    Log in without typing a password
+                  </Text>
+                </View>
+                <Switch
+                  value={useFaceID}
+                  onValueChange={setUseFaceID}
+                  trackColor={{ false: "#E5E7EB", true: "#DBEAFE" }}
+                  thumbColor={useFaceID ? "#2563EB" : "#9CA3AF"}
+                />
+              </View>
+            </View>
+          </Animated.View>
+
+          {/* Action Buttons */}
+          <Animated.View
+            entering={FadeInUp.delay(600).duration(600)}
+            className="mx-6 mb-6"
           >
             <View className="space-y-3">
+              {/* Call Us Button */}
               <TouchableOpacity
-                className="bg-white/95 backdrop-blur-sm border border-gray-200 rounded-xl p-4 flex-row items-center justify-center"
-                onPress={handleLogout}
+                className="bg-blue-600 rounded-xl py-4 px-6 flex-row items-center justify-center"
+                onPress={handleCall}
+                activeOpacity={0.8}
                 style={{
-                  shadowColor: "#000",
-                  shadowOffset: { width: 0, height: 1 },
-                  shadowOpacity: 0.05,
-                  shadowRadius: 3,
-                  elevation: 2,
+                  shadowColor: "#2563EB",
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.3,
+                  shadowRadius: 8,
+                  elevation: 6,
                 }}
               >
-                <FontAwesome name="sign-out" size={18} color="#6B7280" />
-                <Text className="text-gray-700 font-medium text-base ml-3">
+                <FontAwesome name="phone" size={18} color="white" />
+                <Text className="text-white font-semibold text-base ml-2">
+                  Need Help? Call Us
+                </Text>
+              </TouchableOpacity>
+
+              {/* Log Out Button */}
+              <TouchableOpacity
+                className="bg-white border-2 border-blue-600 rounded-xl py-4 px-6 flex-row items-center justify-center"
+                onPress={handleLogout}
+                activeOpacity={0.8}
+              >
+                <Text className="text-blue-600 font-semibold text-base">
                   Log Out
                 </Text>
               </TouchableOpacity>
-
-              <TouchableOpacity
-                className="bg-red-50 border border-red-200 rounded-xl p-4 flex-row items-center justify-center"
-                onPress={handleDeleteAccount}
-                style={{
-                  shadowColor: "#DC2626",
-                  shadowOffset: { width: 0, height: 1 },
-                  shadowOpacity: 0.1,
-                  shadowRadius: 3,
-                  elevation: 2,
-                }}
-              >
-                <FontAwesome name="trash" size={18} color="#DC2626" />
-                <Text className="text-red-600 font-medium text-base ml-3">
-                  Delete Account
-                </Text>
-              </TouchableOpacity>
             </View>
+          </Animated.View>
+
+          {/* App Version */}
+          <Animated.View
+            entering={FadeInUp.delay(700).duration(600)}
+            className="items-center mb-6"
+          >
+            <Text className="text-gray-400 text-sm">App Version 4.2.0</Text>
           </Animated.View>
         </ScrollView>
       </SafeAreaView>
 
-      {/* Floating Chat Button */}
-      <TouchableOpacity
-        className="absolute bottom-20 right-6 w-14 h-14 bg-blue-600 rounded-full items-center justify-center"
-        style={{
-          shadowColor: "#2563EB",
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.3,
-          shadowRadius: 12,
-          elevation: 8,
-        }}
-        onPress={() => setIsChatOpen(true)}
+      {/* Edit Modal */}
+      <Modal
+        visible={isEditModalOpen}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setIsEditModalOpen(false)}
       >
-        <FontAwesome name="comments" size={20} color="white" />
-      </TouchableOpacity>
-
-      {/* Chat Modal */}
-      <Modal visible={isChatOpen} animationType="slide" transparent={true}>
         <View className="flex-1 justify-end bg-black/50">
-          <View className="bg-white rounded-t-3xl" style={{ height: "70%" }}>
-            {/* Chat Header */}
-            <View className="bg-blue-600 px-6 py-4 flex-row items-center justify-between rounded-t-3xl">
-              <View className="flex-row items-center">
-                <View className="w-8 h-8 bg-white/20 rounded-full items-center justify-center mr-3">
-                  <FontAwesome name="user-circle" size={16} color="white" />
-                </View>
-                <View>
-                  <Text className="text-white font-semibold text-lg">
-                    Live Chat
-                  </Text>
-                  <Text className="text-blue-100 text-sm">
-                    Hastings Assistant
-                  </Text>
-                </View>
-              </View>
-              <TouchableOpacity
-                className="w-8 h-8 bg-white/20 rounded-full items-center justify-center"
-                onPress={() => setIsChatOpen(false)}
-              >
-                <FontAwesome name="times" size={16} color="white" />
-              </TouchableOpacity>
-            </View>
-
-            {/* Chat Messages */}
+          <View className="bg-white rounded-t-3xl" style={{ maxHeight: "90%" }}>
             <ScrollView
-              className="flex-1 px-4 py-4"
-              contentContainerStyle={{ paddingBottom: 20 }}
               showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 30 }}
             >
-              {chatMessages.map((message) => (
-                <View
-                  key={message.id}
-                  className={`mb-3 ${
-                    message.isUser ? "items-end" : "items-start"
-                  }`}
-                >
-                  <View
-                    className={`max-w-4/5 p-3 rounded-2xl ${
-                      message.isUser
-                        ? "bg-blue-600 rounded-br-md"
-                        : "bg-gray-100 rounded-bl-md"
-                    }`}
-                  >
-                    <Text
-                      className={`text-sm ${
-                        message.isUser ? "text-white" : "text-gray-900"
-                      }`}
-                    >
-                      {message.message}
-                    </Text>
-                  </View>
-                  <Text className="text-xs text-gray-500 mt-1 px-2">
-                    {message.timestamp.toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </Text>
-                </View>
-              ))}
-            </ScrollView>
-
-            {/* Chat Input */}
-            <View className="px-4 py-3 border-t border-gray-200 bg-gray-50">
-              <View className="flex-row items-center space-x-3">
-                <TextInput
-                  className="flex-1 bg-white border border-gray-200 rounded-full px-4 py-2 text-gray-900"
-                  placeholder="Type your message..."
-                  value={messageInput}
-                  onChangeText={setMessageInput}
-                  onSubmitEditing={sendMessage}
-                  returnKeyType="send"
-                  style={{ fontSize: 14, maxHeight: 80 }}
-                />
-                <TouchableOpacity
-                  className="w-10 h-10 bg-blue-600 rounded-full items-center justify-center"
-                  onPress={sendMessage}
-                  disabled={!messageInput.trim()}
-                  style={{
-                    opacity: messageInput.trim() ? 1 : 0.5,
-                  }}
-                >
-                  <FontAwesome name="send" size={14} color="white" />
+              {/* Modal Header */}
+              <View className="flex-row items-center justify-between p-6 border-b border-gray-100">
+                <Text className="text-xl font-bold text-gray-900">
+                  Edit Personal Information
+                </Text>
+                <TouchableOpacity onPress={() => setIsEditModalOpen(false)}>
+                  <FontAwesome name="times" size={20} color="#6B7280" />
                 </TouchableOpacity>
               </View>
-            </View>
+
+              {/* Edit Form */}
+              <View className="p-6 space-y-4">
+                {/* Name */}
+                <View>
+                  <Text className="text-gray-600 text-sm mb-2 font-medium">
+                    Full Name
+                  </Text>
+                  <TextInput
+                    className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900"
+                    value={editForm.name}
+                    onChangeText={(text) =>
+                      setEditForm((prev) => ({ ...prev, name: text }))
+                    }
+                    placeholder="Enter your full name"
+                  />
+                </View>
+
+                {/* Email */}
+                <View>
+                  <Text className="text-gray-600 text-sm mb-2 font-medium">
+                    Email Address
+                  </Text>
+                  <TextInput
+                    className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900"
+                    value={editForm.email}
+                    onChangeText={(text) =>
+                      setEditForm((prev) => ({ ...prev, email: text }))
+                    }
+                    placeholder="Enter your email"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
+                </View>
+
+                {/* Phone */}
+                <View>
+                  <Text className="text-gray-600 text-sm mb-2 font-medium">
+                    Phone Number
+                  </Text>
+                  <TextInput
+                    className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900"
+                    value={editForm.phone}
+                    onChangeText={(text) =>
+                      setEditForm((prev) => ({ ...prev, phone: text }))
+                    }
+                    placeholder="Enter your phone number"
+                    keyboardType="phone-pad"
+                  />
+                </View>
+
+                {/* Address */}
+                <View>
+                  <Text className="text-gray-600 text-sm mb-2 font-medium">
+                    Address
+                  </Text>
+                  <TextInput
+                    className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900"
+                    value={editForm.address}
+                    onChangeText={(text) =>
+                      setEditForm((prev) => ({ ...prev, address: text }))
+                    }
+                    placeholder="Enter your address"
+                    multiline
+                    numberOfLines={2}
+                  />
+                </View>
+
+                {/* Date of Birth */}
+                <View>
+                  <Text className="text-gray-600 text-sm mb-2 font-medium">
+                    Date of Birth
+                  </Text>
+                  <TextInput
+                    className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900"
+                    value={editForm.dateOfBirth}
+                    onChangeText={(text) =>
+                      setEditForm((prev) => ({ ...prev, dateOfBirth: text }))
+                    }
+                    placeholder="DD MMM YYYY (e.g., 12 May 1985)"
+                  />
+                </View>
+
+                {/* Policy Number (Read-only) */}
+                <View>
+                  <Text className="text-gray-600 text-sm mb-2 font-medium">
+                    Policy Number
+                  </Text>
+                  <View className="bg-gray-100 border border-gray-200 rounded-xl px-4 py-3">
+                    <Text className="text-gray-600">{editForm.policyNumber}</Text>
+                  </View>
+                  <Text className="text-gray-400 text-xs mt-1">
+                    Policy number cannot be changed
+                  </Text>
+                </View>
+
+                {/* Save Button */}
+                <TouchableOpacity
+                  className="bg-blue-600 rounded-xl py-4 px-6 items-center mt-4"
+                  onPress={handleSaveEdit}
+                  activeOpacity={0.8}
+                  style={{
+                    shadowColor: "#2563EB",
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: 0.3,
+                    shadowRadius: 8,
+                    elevation: 6,
+                  }}
+                >
+                  <Text className="text-white font-semibold text-base">
+                    Save Changes
+                  </Text>
+                </TouchableOpacity>
+
+                {/* Cancel Button */}
+                <TouchableOpacity
+                  className="bg-white border-2 border-gray-200 rounded-xl py-4 px-6 items-center mt-2"
+                  onPress={() => setIsEditModalOpen(false)}
+                  activeOpacity={0.8}
+                >
+                  <Text className="text-gray-700 font-semibold text-base">
+                    Cancel
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
           </View>
         </View>
       </Modal>

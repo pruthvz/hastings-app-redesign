@@ -17,13 +17,12 @@ import { FontAwesome } from "@expo/vector-icons";
 // Mock data
 const claimDetails = {
   id: "1",
-  claimNumber: "CLM-2024-7890123",
+  claimNumber: "#8291-32",
   title: "Accident Damage - Tesla Model 3",
   vehicle: "2023 Tesla Model 3",
   date: "28 Apr 2024",
   description: "Minor collision damage to front bumper and headlight.",
-  status: "reviewing",
-  type: "car",
+  status: "In Progress",
   claimHandler: "Emma Thompson",
   phoneNumber: "+44 20 7123 4567",
   email: "emma.t@hastingsdirect.com",
@@ -36,137 +35,40 @@ const claimDetails = {
   timeline: [
     {
       id: "1",
-      status: "submitted",
-      date: "28 Apr 2024",
-      message: "Claim submitted successfully",
-      completed: true,
+      title: "Claim Submitted",
+      date: "Completed on Oct 12",
+      status: "completed",
+      icon: "check",
     },
     {
       id: "2",
-      status: "reviewing",
-      date: "29 Apr 2024",
-      message: "Your claim is being reviewed by our claims team",
-      completed: true,
+      title: "Vehicle Assessment",
+      date: "We are checking the damage now.",
+      status: "in_progress",
+      icon: "wrench",
     },
     {
       id: "3",
-      status: "more_info",
-      date: "30 Apr 2024",
-      message:
-        "Additional information requested: Please provide repair shop estimate",
-      completed: false,
+      title: "Repair Booking",
+      date: "Coming up next",
+      status: "upcoming",
+      icon: "calendar",
     },
     {
       id: "4",
-      status: "approved",
+      title: "Repair in Progress",
       date: "Pending",
-      message: "Claim approval",
-      completed: false,
+      status: "upcoming",
+      icon: "cog",
     },
     {
       id: "5",
-      status: "processing",
+      title: "Claim Completed",
       date: "Pending",
-      message: "Payment processing",
-      completed: false,
-    },
-    {
-      id: "6",
-      status: "completed",
-      date: "Pending",
-      message: "Claim completed",
-      completed: false,
+      status: "upcoming",
+      icon: "check-circle",
     },
   ],
-};
-
-const getStatusColor = (status: string) => {
-  switch (status) {
-    case "submitted":
-    case "reviewing":
-    case "processing":
-      return "#2563EB"; // Blue
-    case "more_info":
-      return "#F59E0B"; // Amber
-    case "approved":
-      return "#10B981"; // Emerald
-    case "completed":
-      return "#059669"; // Green
-    case "declined":
-      return "#DC2626"; // Red
-    default:
-      return "#6B7280"; // Gray
-  }
-};
-
-const getStatusBgColor = (status: string) => {
-  switch (status) {
-    case "submitted":
-    case "reviewing":
-    case "processing":
-      return "#EFF6FF"; // Blue bg
-    case "more_info":
-      return "#FFFBEB"; // Amber bg
-    case "approved":
-      return "#D1FAE5"; // Emerald bg
-    case "completed":
-      return "#ECFDF5"; // Green bg
-    case "declined":
-      return "#FEF2F2"; // Red bg
-    default:
-      return "#F3F4F6"; // Gray bg
-  }
-};
-
-const getStatusLabel = (status: string) => {
-  switch (status) {
-    case "submitted":
-      return "Submitted";
-    case "reviewing":
-      return "Under Review";
-    case "more_info":
-      return "Info Needed";
-    case "approved":
-      return "Approved";
-    case "processing":
-      return "Processing";
-    case "completed":
-      return "Completed";
-    case "declined":
-      return "Declined";
-    default:
-      return "Unknown";
-  }
-};
-
-const TimelineItem = ({ item, isLast }: { item: any; isLast: boolean }) => {
-  const statusColor = getStatusColor(item.status);
-
-  return (
-    <View className="flex-row">
-      <View className="items-center mr-4">
-        <View
-          className="w-4 h-4 rounded-full border-2"
-          style={{
-            backgroundColor: item.completed ? statusColor : "transparent",
-            borderColor: statusColor,
-          }}
-        />
-        {!isLast && (
-          <View
-            className="w-0.5 h-12 mt-2"
-            style={{
-              backgroundColor: item.completed ? statusColor : "#E5E7EB",
-            }}
-          />
-        )}
-      </View>
-      <View className="flex-1 pb-6">
-        <Text className="text-gray-500 text-sm">{item.date}</Text>
-        <Text className="text-gray-900 font-medium mt-1">{item.message}</Text>
-      </View>
-    </View>
-  );
 };
 
 const ClaimDetailScreen = () => {
@@ -175,10 +77,6 @@ const ClaimDetailScreen = () => {
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(
     null
   );
-
-  const statusColor = getStatusColor(claimDetails.status);
-  const statusBgColor = getStatusBgColor(claimDetails.status);
-  const statusLabel = getStatusLabel(claimDetails.status);
 
   const handleCall = () => {
     Linking.openURL(`tel:${claimDetails.phoneNumber}`);
@@ -192,105 +90,86 @@ const ClaimDetailScreen = () => {
     <View className="flex-1 bg-white">
       <StatusBar barStyle="dark-content" />
 
-      {/* Subtle gradient overlay */}
-      <LinearGradient
-        colors={["#f8fafc", "#f1f5f9", "#e2e8f0"]}
-        className="absolute inset-0"
-      />
-
-      {/* Organic Background Shape for Contrast */}
-      <View
-        className="absolute bg-slate-800 rounded-full opacity-100"
-        style={{
-          top: -200,
-          left: -100,
-          width: 500,
-          height: 500,
-          transform: [{ rotate: "20deg" }, { scaleX: 1.2 }, { scaleY: 0.8 }],
-        }}
-      />
+      {/* Light blue background */}
+      <View className="absolute inset-0 bg-blue-50" />
 
       <SafeAreaView className="flex-1">
+        {/* Top Navigation Bar */}
+        <View className="flex-row items-center justify-between px-6 py-4 bg-white">
+          <TouchableOpacity
+            className="w-10 h-10 bg-white rounded-full items-center justify-center"
+            onPress={() => navigation.goBack()}
+            style={{
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 1 },
+              shadowOpacity: 0.1,
+              shadowRadius: 3,
+              elevation: 2,
+            }}
+          >
+            <FontAwesome name="arrow-left" size={18} color="#2563EB" />
+          </TouchableOpacity>
+
+          <Text className="text-xl font-bold text-gray-900">Claim Details</Text>
+
+          <TouchableOpacity
+            className="px-4 py-2 bg-white rounded-full border border-blue-200"
+            onPress={() => navigation.navigate("Support")}
+          >
+            <Text className="text-blue-600 font-semibold text-sm">Help</Text>
+          </TouchableOpacity>
+        </View>
+
         <ScrollView
           showsVerticalScrollIndicator={false}
-          className="flex-1"
-          contentContainerStyle={{ paddingBottom: 30 }}
+          contentContainerStyle={{ paddingBottom: 120 }}
         >
-          {/* Header */}
-          <Animated.View
-            entering={FadeInUp.duration(600)}
-            className="px-6 pt-6 pb-8"
-          >
-            {/* Logo and Back Button */}
-            <View className="flex-row items-center justify-between mb-6">
-              <TouchableOpacity
-                className="w-10 h-10 bg-white/95 backdrop-blur-sm rounded-full items-center justify-center"
-                onPress={() => navigation.goBack()}
-                style={{
-                  shadowColor: "#000",
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.1,
-                  shadowRadius: 8,
-                  elevation: 4,
-                }}
-              >
-                <FontAwesome name="chevron-left" size={16} color="#374151" />
-              </TouchableOpacity>
-
-              <Image
-                source={require("../../assets/hastings.png")}
-                style={{
-                  width: 80,
-                  height: 26,
-                  resizeMode: "contain",
-                }}
-              />
-
-              <View className="w-10" />
-            </View>
-
-            {/* Claim Header Card */}
-            <View className="bg-white/95 backdrop-blur-sm rounded-2xl p-6 shadow-lg">
+          {/* Claim Header Card */}
+          <Animated.View entering={FadeInUp.duration(600)} className="mx-6 mt-6 mb-6">
+            <View
+              className="bg-white rounded-2xl p-6"
+              style={{
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
+              }}
+            >
               <View className="flex-row items-start justify-between mb-4">
                 <View className="flex-1">
-                  <Text className="text-2xl font-semibold text-gray-900 mb-2">
+                  <Text className="text-2xl font-bold text-gray-900 mb-2">
                     {claimDetails.title}
                   </Text>
-                  <Text className="text-gray-500 mb-1">
+                  <Text className="text-sm text-gray-500 mb-1">
                     Claim: {claimDetails.claimNumber}
                   </Text>
-                  <Text className="text-gray-500">
+                  <Text className="text-sm text-gray-500">
                     Vehicle: {claimDetails.vehicle}
                   </Text>
                 </View>
 
-                <View
-                  className="px-3 py-1 rounded-full"
-                  style={{ backgroundColor: statusBgColor }}
-                >
-                  <Text
-                    className="text-sm font-medium"
-                    style={{ color: statusColor }}
-                  >
-                    {statusLabel}
+                <View className="bg-blue-100 px-4 py-2 rounded-full">
+                  <Text className="text-blue-700 font-semibold text-sm">
+                    {claimDetails.status}
                   </Text>
                 </View>
               </View>
 
               {/* Claim Value Info */}
-              <View className="bg-blue-50 rounded-xl p-4 border border-blue-200">
+              <View className="bg-blue-50 rounded-xl p-4 border border-blue-200 mt-4">
                 <View className="flex-row justify-between items-center">
                   <View>
-                    <Text className="text-blue-600 text-sm">
+                    <Text className="text-blue-600 text-sm mb-1">
                       Estimated Value
                     </Text>
-                    <Text className="text-blue-800 font-semibold text-lg">
+                    <Text className="text-blue-800 font-bold text-xl">
                       {claimDetails.estimatedValue}
                     </Text>
                   </View>
                   <View className="items-end">
-                    <Text className="text-blue-600 text-sm">Your Excess</Text>
-                    <Text className="text-blue-800 font-medium">
+                    <Text className="text-blue-600 text-sm mb-1">Your Excess</Text>
+                    <Text className="text-blue-800 font-semibold text-lg">
                       {claimDetails.excessAmount}
                     </Text>
                   </View>
@@ -299,38 +178,121 @@ const ClaimDetailScreen = () => {
             </View>
           </Animated.View>
 
-          {/* Claim Details */}
+          {/* Claim Timeline */}
           <Animated.View
             entering={FadeInUp.delay(200).duration(600)}
-            className="mx-6 mb-8"
+            className="mx-6 mb-6"
           >
-            <View className="bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-xl font-light text-gray-900">
-                Claim Details
-              </Text>
-            </View>
-
             <View
-              className="bg-white/95 backdrop-blur-sm rounded-2xl p-6"
+              className="bg-white rounded-2xl p-6"
               style={{
                 shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.15,
-                shadowRadius: 24,
-                elevation: 8,
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
               }}
             >
+              <Text className="text-xl font-bold text-gray-900 mb-6">
+                Claim Progress
+              </Text>
+
+              {claimDetails.timeline.map((item, index) => {
+                const isCompleted = item.status === "completed";
+                const isInProgress = item.status === "in_progress";
+                const isUpcoming = item.status === "upcoming";
+
+                return (
+                  <View key={item.id} className="flex-row mb-4">
+                    {/* Timeline Circle */}
+                    <View className="items-center mr-4">
+                      <View
+                        className={`w-10 h-10 rounded-full items-center justify-center ${
+                          isCompleted
+                            ? "bg-blue-600"
+                            : isInProgress
+                            ? "bg-blue-600"
+                            : "bg-gray-300"
+                        }`}
+                      >
+                        <FontAwesome
+                          name={
+                            isCompleted
+                              ? "check"
+                              : isInProgress
+                              ? "wrench"
+                              : item.icon === "calendar"
+                              ? "calendar"
+                              : item.icon === "cog"
+                              ? "cog"
+                              : "check-circle"
+                          }
+                          size={16}
+                          color="white"
+                        />
+                      </View>
+                      {index < claimDetails.timeline.length - 1 && (
+                        <View
+                          className={`w-0.5 h-12 mt-2 ${
+                            isCompleted || isInProgress
+                              ? "bg-blue-600"
+                              : "bg-gray-300"
+                          }`}
+                        />
+                      )}
+                    </View>
+
+                    {/* Timeline Content */}
+                    <View className="flex-1 pb-2">
+                      <Text
+                        className={`text-base font-semibold mb-1 ${
+                          isInProgress
+                            ? "text-blue-600"
+                            : isCompleted
+                            ? "text-gray-900"
+                            : "text-gray-500"
+                        }`}
+                      >
+                        {item.title}
+                      </Text>
+                      <Text className="text-sm text-gray-500">{item.date}</Text>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </Animated.View>
+
+          {/* Claim Details */}
+          <Animated.View
+            entering={FadeInUp.delay(300).duration(600)}
+            className="mx-6 mb-6"
+          >
+            <View
+              className="bg-white rounded-2xl p-6"
+              style={{
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
+              }}
+            >
+              <Text className="text-xl font-bold text-gray-900 mb-4">
+                Claim Information
+              </Text>
+
               <View className="space-y-4">
-                <View className="flex-row justify-between">
+                <View className="flex-row justify-between pb-3 border-b border-gray-100">
                   <Text className="text-gray-500">Incident Date</Text>
-                  <Text className="text-gray-900 font-medium">
+                  <Text className="text-gray-900 font-semibold">
                     {claimDetails.date}
                   </Text>
                 </View>
 
-                <View className="flex-row justify-between">
+                <View className="flex-row justify-between pb-3 border-b border-gray-100">
                   <Text className="text-gray-500">Vehicle</Text>
-                  <Text className="text-gray-900 font-medium">
+                  <Text className="text-gray-900 font-semibold">
                     {claimDetails.vehicle}
                   </Text>
                 </View>
@@ -347,25 +309,23 @@ const ClaimDetailScreen = () => {
 
           {/* Photos Section */}
           <Animated.View
-            entering={FadeInUp.delay(300).duration(600)}
-            className="mx-6 mb-8"
+            entering={FadeInUp.delay(400).duration(600)}
+            className="mx-6 mb-6"
           >
-            <View className="bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-xl font-light text-gray-900">
-                Submitted Photos
-              </Text>
-            </View>
-
             <View
-              className="bg-white/95 backdrop-blur-sm rounded-2xl p-6"
+              className="bg-white rounded-2xl p-6"
               style={{
                 shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.15,
-                shadowRadius: 24,
-                elevation: 8,
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
               }}
             >
+              <Text className="text-xl font-bold text-gray-900 mb-4">
+                Submitted Photos
+              </Text>
+
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -397,143 +357,111 @@ const ClaimDetailScreen = () => {
 
           {/* Claim Handler */}
           <Animated.View
-            entering={FadeInUp.delay(400).duration(600)}
-            className="mx-6 mb-8"
+            entering={FadeInUp.delay(500).duration(600)}
+            className="mx-6 mb-6"
           >
-            <View className="bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-xl font-light text-gray-900">
+            <View
+              className="bg-white rounded-2xl p-6"
+              style={{
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
+              }}
+            >
+              <Text className="text-xl font-bold text-gray-900 mb-4">
                 Your Claim Handler
               </Text>
-            </View>
 
-            <View
-              className="bg-white/95 backdrop-blur-sm rounded-2xl p-6"
-              style={{
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.15,
-                shadowRadius: 24,
-                elevation: 8,
-              }}
-            >
-              <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center mb-4">
+                <View className="w-12 h-12 bg-blue-100 rounded-full items-center justify-center mr-4">
+                  <FontAwesome name="user" size={20} color="#2563EB" />
+                </View>
                 <View className="flex-1">
-                  <View className="flex-row items-center mb-3">
-                    <View className="w-12 h-12 bg-blue-100 rounded-full items-center justify-center mr-3">
-                      <FontAwesome name="user" size={20} color="#2563EB" />
-                    </View>
-                    <View>
-                      <Text className="text-lg font-semibold text-gray-900">
-                        {claimDetails.claimHandler}
-                      </Text>
-                      <Text className="text-gray-500">
-                        Senior Claims Specialist
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View className="flex-row space-x-3">
-                    <TouchableOpacity
-                      className="flex-1 bg-blue-600 rounded-xl p-3 flex-row items-center justify-center"
-                      onPress={handleCall}
-                      style={{
-                        shadowColor: "#2563EB",
-                        shadowOffset: { width: 0, height: 2 },
-                        shadowOpacity: 0.2,
-                        shadowRadius: 6,
-                        elevation: 4,
-                      }}
-                    >
-                      <FontAwesome name="phone" size={16} color="white" />
-                      <Text className="text-white font-medium ml-2">Call</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      className="flex-1 bg-gray-100 rounded-xl p-3 flex-row items-center justify-center"
-                      onPress={handleEmail}
-                    >
-                      <FontAwesome name="envelope" size={16} color="#6B7280" />
-                      <Text className="text-gray-700 font-medium ml-2">
-                        Email
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
+                  <Text className="text-lg font-semibold text-gray-900">
+                    {claimDetails.claimHandler}
+                  </Text>
+                  <Text className="text-gray-500">Senior Claims Specialist</Text>
                 </View>
               </View>
-            </View>
-          </Animated.View>
 
-          {/* Timeline */}
-          <Animated.View
-            entering={FadeInUp.delay(500).duration(600)}
-            className="mx-6 mb-8"
-          >
-            <View className="bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-xl font-light text-gray-900">
-                Claim Timeline
-              </Text>
-            </View>
+              <View className="flex-row space-x-3">
+                <TouchableOpacity
+                  className="flex-1 bg-blue-600 rounded-xl p-3 flex-row items-center justify-center"
+                  onPress={handleCall}
+                  style={{
+                    shadowColor: "#2563EB",
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.2,
+                    shadowRadius: 6,
+                    elevation: 4,
+                  }}
+                >
+                  <FontAwesome name="phone" size={16} color="white" />
+                  <Text className="text-white font-semibold ml-2">Call</Text>
+                </TouchableOpacity>
 
-            <View
-              className="bg-white/95 backdrop-blur-sm rounded-2xl p-6"
-              style={{
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.15,
-                shadowRadius: 24,
-                elevation: 8,
-              }}
-            >
-              {claimDetails.timeline.map((item, index) => (
-                <TimelineItem
-                  key={item.id}
-                  item={item}
-                  isLast={index === claimDetails.timeline.length - 1}
-                />
-              ))}
+                <TouchableOpacity
+                  className="flex-1 bg-gray-100 rounded-xl p-3 flex-row items-center justify-center"
+                  onPress={handleEmail}
+                >
+                  <FontAwesome name="envelope" size={16} color="#6B7280" />
+                  <Text className="text-gray-700 font-semibold ml-2">Email</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </Animated.View>
 
           {/* Action Buttons */}
           <Animated.View
             entering={FadeInUp.delay(600).duration(600)}
-            className="mx-6 mb-8"
+            className="mx-6 mb-6"
           >
             <View className="space-y-3">
               <TouchableOpacity
-                className="bg-blue-600 rounded-xl p-4 flex-row items-center justify-center"
+                className="bg-blue-600 rounded-full py-4 px-6 flex-row items-center justify-center"
                 style={{
                   shadowColor: "#2563EB",
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.2,
-                  shadowRadius: 6,
-                  elevation: 4,
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.3,
+                  shadowRadius: 8,
+                  elevation: 6,
                 }}
               >
                 <FontAwesome name="upload" size={18} color="white" />
-                <Text className="text-white font-semibold text-base ml-3">
+                <Text className="text-white font-semibold text-base ml-2">
                   Upload Additional Documents
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                className="bg-white/95 backdrop-blur-sm border border-gray-200 rounded-xl p-4 flex-row items-center justify-center"
-                style={{
-                  shadowColor: "#000",
-                  shadowOffset: { width: 0, height: 1 },
-                  shadowOpacity: 0.05,
-                  shadowRadius: 3,
-                  elevation: 2,
-                }}
+                className="bg-white border-2 border-blue-600 rounded-full py-4 px-6 flex-row items-center justify-center"
               >
-                <FontAwesome name="edit" size={18} color="#6B7280" />
-                <Text className="text-gray-700 font-medium text-base ml-3">
+                <FontAwesome name="edit" size={18} color="#2563EB" />
+                <Text className="text-blue-600 font-semibold text-base ml-2">
                   Update Claim Information
                 </Text>
               </TouchableOpacity>
             </View>
           </Animated.View>
         </ScrollView>
+
+        {/* Floating Call Us Button */}
+        <TouchableOpacity
+          className="absolute bottom-8 right-6 w-14 h-14 rounded-full items-center justify-center"
+          style={{
+            backgroundColor: "#DC2626",
+            shadowColor: "#DC2626",
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.3,
+            shadowRadius: 12,
+            elevation: 8,
+          }}
+          onPress={handleCall}
+        >
+          <FontAwesome name="phone" size={20} color="white" />
+        </TouchableOpacity>
 
         {/* Image Modal */}
         {selectedImageIndex !== null && (

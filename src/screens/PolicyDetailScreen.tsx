@@ -4,53 +4,55 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  Image,
   StatusBar,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRoute, useNavigation } from "@react-navigation/native";
-import { LinearGradient } from "expo-linear-gradient";
-import Animated, { FadeInUp, FadeInRight } from "react-native-reanimated";
+import Animated, { FadeInUp } from "react-native-reanimated";
 import { FontAwesome } from "@expo/vector-icons";
 
-// Type definitions
-interface RouteParams {
-  id?: string;
-  policy?: any;
-  title?: string;
-}
-
-// Mock data fallback
+// Mock data fallback - enhanced with proper structure
 const mockPolicyDetails = {
   id: "1",
   type: "car",
-  title: "2023 Tesla Model 3",
-  policyNumber: "HD-CAR-2024-001578",
+  title: "Car Insurance",
+  details: "Honda Jazz",
+  policyNumber: "HD-884291-C",
+  renewalDate: "12 Oct 2024",
+  status: "Active",
   vehicle: {
     registration: "SJ23 HDI",
-    make: "Tesla",
-    model: "Model 3",
+    make: "Honda",
+    model: "Jazz",
     year: 2023,
-    value: "£52,000",
+    value: "£18,500",
+    useType: "Social, Domestic & Pleasure + Commuting",
+    annualMileage: 12000,
+    fuelType: "Petrol",
+    engineSize: "1.5L",
   },
-  cover: "Comprehensive Plus",
-  startDate: "15/12/2023",
-  endDate: "15/12/2025",
+  cover: "Comprehensive",
+  startDate: "12 Oct 2023",
+  endDate: "12 Oct 2024",
   premium: {
     annual: "£1,074.00",
     monthly: "89.50",
-    nextPayment: "15th December 2024",
+    nextPayment: "12th November 2024",
   },
-  status: "active",
+  excess: "£250.00",
+  coverage: {
+    vehicle: "£18,500",
+    thirdParty: "Unlimited",
+  },
   drivers: [
-    "Sarah Johnson (Main)",
-    "Mark Johnson (Named)",
-    "Emma Johnson (Young)",
+    { name: "Arthur Johnson", type: "Main Driver", age: 35, licenseYears: 12 },
+    { name: "Sarah Johnson", type: "Named Driver", age: 32, licenseYears: 10 },
+    { name: "Mark Johnson", type: "Named Driver", age: 28, licenseYears: 8 },
   ],
   documents: [
-    { id: "1", name: "Policy Document", date: "15/12/2023" },
-    { id: "2", name: "Insurance Certificate", date: "15/12/2023" },
-    { id: "3", name: "Payment Schedule", date: "15/12/2023" },
+    { id: "1", name: "Policy Document", date: "12/10/2023" },
+    { id: "2", name: "Insurance Certificate", date: "12/10/2023" },
+    { id: "3", name: "Payment Schedule", date: "12/10/2023" },
   ],
   add_ons: ["Breakdown Cover", "Legal Protection", "Courtesy Car"],
 };
@@ -65,43 +67,30 @@ const PolicyDetailScreen = () => {
   // Map the passed policy data to match expected structure
   const policy = passedPolicy
     ? {
+        ...mockPolicyDetails,
         ...passedPolicy,
-        title:
-          passedPolicy.title ||
-          `${passedPolicy.vehicle?.year || ""} ${
-            passedPolicy.vehicle?.make || ""
-          } ${passedPolicy.vehicle?.model || ""}`.trim(),
-        policyNumber: passedPolicy.policyNumber || passedPolicy.number,
-        cover: passedPolicy.cover || passedPolicy.coverType,
-        startDate: passedPolicy.startDate,
-        endDate: passedPolicy.expiryDate,
-        premium: {
-          annual: `£${((passedPolicy.premium || 89.5) * 12).toFixed(2)}`,
-          monthly: (passedPolicy.premium || 89.5).toString(),
-          nextPayment: passedPolicy.nextPayment || "15th December 2024",
-        },
-        status: passedPolicy.status?.toLowerCase() || "active",
+        title: passedPolicy.title || mockPolicyDetails.title,
+        details: passedPolicy.details || mockPolicyDetails.details,
+        policyNumber: passedPolicy.policyNumber || mockPolicyDetails.policyNumber,
+        renewalDate: passedPolicy.renewalDate || mockPolicyDetails.renewalDate,
+        status: passedPolicy.status || mockPolicyDetails.status,
         vehicle: {
-          ...passedPolicy.vehicle,
-          value: passedPolicy.coverAmount || "£50,000",
+          ...mockPolicyDetails.vehicle,
+          ...(passedPolicy.vehicle || {}),
+          registration: passedPolicy.vehicle?.registration || mockPolicyDetails.vehicle.registration,
+          make: passedPolicy.vehicle?.make || mockPolicyDetails.vehicle.make,
+          model: passedPolicy.vehicle?.model || mockPolicyDetails.vehicle.model,
         },
-        drivers: passedPolicy.drivers || [],
-        add_ons: passedPolicy.add_ons || [],
-        documents: passedPolicy.documents || [],
+        cover: passedPolicy.cover || mockPolicyDetails.cover,
+        drivers: passedPolicy.drivers || mockPolicyDetails.drivers,
+        add_ons: passedPolicy.add_ons || mockPolicyDetails.add_ons,
+        documents: passedPolicy.documents || mockPolicyDetails.documents,
       }
     : mockPolicyDetails;
 
   const quickActions = [
     {
       id: "1",
-      title: "Make a Claim",
-      iconName: "exclamation-triangle" as const,
-      color: "#DC2626",
-      bgColor: "#FEF2F2",
-      onPress: () => navigation.navigate("NewClaim"),
-    },
-    {
-      id: "2",
       title: "Documents",
       iconName: "file-text" as const,
       color: "#2563EB",
@@ -109,12 +98,20 @@ const PolicyDetailScreen = () => {
       onPress: () => navigation.navigate("Documents"),
     },
     {
+      id: "2",
+      title: "Make a Claim",
+      iconName: "exclamation-triangle" as const,
+      color: "#DC2626",
+      bgColor: "#FEF2F2",
+      onPress: () => navigation.navigate("NewClaim"),
+    },
+    {
       id: "3",
-      title: "Edit Policy",
-      iconName: "edit" as const,
+      title: "Renew Policy",
+      iconName: "refresh" as const,
       color: "#059669",
-      bgColor: "#F0FDF4",
-      onPress: () => navigation.navigate("EditPolicy"),
+      bgColor: "#ECFDF5",
+      onPress: () => navigation.navigate("RenewPolicy"),
     },
     {
       id: "4",
@@ -130,376 +127,419 @@ const PolicyDetailScreen = () => {
     <View className="flex-1 bg-white">
       <StatusBar barStyle="dark-content" />
 
-      {/* Subtle gradient overlay */}
-      <LinearGradient
-        colors={["#f8fafc", "#f1f5f9", "#e2e8f0"]}
-        className="absolute inset-0"
-      />
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        {/* Top Navigation Bar */}
+        <View className="flex-row items-center justify-between px-6 py-4 bg-white border-b border-gray-100">
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            className="w-10 h-10 items-center justify-center"
+          >
+            <FontAwesome name="arrow-left" size={20} color="#2563EB" />
+          </TouchableOpacity>
 
-      {/* Organic Background Shape for Contrast */}
-      <View
-        className="absolute bg-slate-800 rounded-full opacity-100"
-        style={{
-          top: -200,
-          left: -100,
-          width: 500,
-          height: 500,
-          transform: [{ rotate: "20deg" }, { scaleX: 1.2 }, { scaleY: 0.8 }],
-        }}
-      />
+          <Text className="text-xl font-bold text-gray-900" numberOfLines={1}>
+            {policy.vehicle?.make && policy.vehicle?.model
+              ? `${policy.vehicle.make} ${policy.vehicle.model}`
+              : policy.details || "My Car Policy"}
+          </Text>
 
-      <SafeAreaView className="flex-1">
+          <View className="w-10" />
+        </View>
+
         <ScrollView
           showsVerticalScrollIndicator={false}
-          className="flex-1"
           contentContainerStyle={{ paddingBottom: 30 }}
         >
-          {/* Header */}
+          {/* Insured Vehicle Section */}
+          <Animated.View entering={FadeInUp.duration(600)} className="mx-6 mt-6 mb-6">
+            <View
+              className="bg-white rounded-2xl overflow-hidden"
+              style={{
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
+              }}
+            >
+              {/* Vehicle Image Placeholder */}
+              <View className="w-full h-48 relative overflow-hidden bg-blue-100 items-center justify-center">
+                <FontAwesome name="car" size={64} color="#2563EB" />
+                {/* Status Badge */}
+                <View className="absolute top-4 right-4 bg-green-50 px-3 py-1.5 rounded-full flex-row items-center border border-green-200">
+                  <FontAwesome name="check" size={12} color="#059669" />
+                  <Text className="text-green-700 font-semibold text-xs ml-1.5">
+                    {policy.status || "Active"}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Vehicle Details */}
+              <View className="p-6">
+                <Text className="text-blue-600 text-xs font-semibold uppercase mb-2">
+                  INSURED VEHICLE
+                </Text>
+                <Text className="text-2xl font-bold text-gray-900 mb-2">
+                  {policy.vehicle?.make} {policy.vehicle?.model} {policy.vehicle?.year}
+                </Text>
+                <View className="flex-row items-center mb-4">
+                  <FontAwesome name="briefcase" size={12} color="#6B7280" />
+                  <Text className="text-gray-500 text-sm ml-2">
+                    Policy #{policy.policyNumber}
+                  </Text>
+                </View>
+
+                {/* Vehicle Registration - UK License Plate Style */}
+                <View className="mb-3">
+                  <Text className="text-gray-500 text-xs font-semibold mb-2">
+                    Registration Number
+                  </Text>
+                  <View
+                    className="bg-yellow-400 rounded-lg px-4 py-3 items-center justify-center border-2 border-gray-800"
+                    style={{
+                      backgroundColor: "#FFD700",
+                      borderWidth: 3,
+                      borderColor: "#000000",
+                    }}
+                  >
+                    <Text
+                      className="font-bold text-black tracking-wider"
+                      style={{
+                        fontSize: 24,
+                        letterSpacing: 4,
+                        fontFamily: "monospace",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      {policy.vehicle?.registration || "SJ23 HDI"}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Vehicle Information Grid */}
+                <View className="space-y-3">
+                  <View className="flex-row justify-between items-center pb-2 border-b border-gray-100">
+                    <Text className="text-gray-500 text-sm">Vehicle Value</Text>
+                    <Text className="text-gray-900 font-semibold">
+                      {policy.vehicle?.value || "£18,500"}
+                    </Text>
+                  </View>
+                  <View className="flex-row justify-between items-center pb-2 border-b border-gray-100">
+                    <Text className="text-gray-500 text-sm">Use Type</Text>
+                    <Text className="text-gray-900 font-medium text-right flex-1">
+                      {policy.vehicle?.useType || "Social, Domestic & Pleasure + Commuting"}
+                    </Text>
+                  </View>
+                  <View className="flex-row justify-between items-center pb-2 border-b border-gray-100">
+                    <Text className="text-gray-500 text-sm">Annual Mileage</Text>
+                    <Text className="text-gray-900 font-semibold">
+                      {policy.vehicle?.annualMileage?.toLocaleString() || "12,000"} miles
+                    </Text>
+                  </View>
+                  <View className="flex-row justify-between items-center">
+                    <Text className="text-gray-500 text-sm">Fuel Type</Text>
+                    <Text className="text-gray-900 font-semibold">
+                      {policy.vehicle?.fuelType || "Petrol"}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+          </Animated.View>
+
+          {/* Your Coverage Section */}
           <Animated.View
-            entering={FadeInUp.duration(600)}
-            className="px-6 pt-6 pb-8"
+            entering={FadeInUp.delay(200).duration(600)}
+            className="mx-6 mb-6"
           >
-            {/* Logo and Back Button */}
-            <View className="flex-row items-center justify-between mb-6">
-              <TouchableOpacity
-                className="w-10 h-10 bg-white/95 backdrop-blur-sm rounded-full items-center justify-center"
-                onPress={() => navigation.goBack()}
+            <Text className="text-lg font-bold text-gray-900 mb-4">Your Coverage</Text>
+            <View className="flex-row justify-between">
+              {/* Vehicle Cover Card */}
+              <View
+                className="bg-white rounded-xl p-4 flex-1 mr-2"
                 style={{
+                  borderLeftWidth: 4,
+                  borderLeftColor: "#2563EB",
                   shadowColor: "#000",
                   shadowOffset: { width: 0, height: 2 },
                   shadowOpacity: 0.1,
                   shadowRadius: 8,
-                  elevation: 4,
+                  elevation: 3,
                 }}
               >
-                <FontAwesome name="chevron-left" size={16} color="#374151" />
-              </TouchableOpacity>
+                <Text className="text-blue-600 text-sm font-medium mb-2">Vehicle</Text>
+                <Text className="text-2xl font-bold text-gray-900">
+                  {policy.vehicle?.value || "£18,500"}
+                </Text>
+              </View>
 
-              <Image
-                source={require("../../assets/hastings.png")}
+              {/* Third Party Cover Card */}
+              <View
+                className="bg-white rounded-xl p-4 flex-1 ml-2"
                 style={{
-                  width: 80,
-                  height: 26,
-                  resizeMode: "contain",
+                  borderLeftWidth: 4,
+                  borderLeftColor: "#2563EB",
+                  shadowColor: "#000",
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.1,
+                  shadowRadius: 8,
+                  elevation: 3,
                 }}
-              />
-
-              <View className="w-10" />
-            </View>
-
-            {/* Policy Header Card */}
-            <View className="bg-white/95 backdrop-blur-sm rounded-2xl p-6 shadow-lg">
-              <View className="flex-row items-start justify-between mb-4">
-                <View className="flex-1">
-                  <Text className="text-2xl font-semibold text-gray-900 mb-2">
-                    {policy.title}
-                  </Text>
-                  <Text className="text-gray-500 mb-1">
-                    Policy: {policy.policyNumber}
-                  </Text>
-                  <Text className="text-gray-500">
-                    Registration: {policy.vehicle.registration}
-                  </Text>
-                </View>
-
-                <View className="flex-row items-center bg-green-50 px-3 py-1 rounded-full border border-green-200">
-                  <View className="w-2 h-2 bg-green-500 rounded-full mr-2" />
-                  <Text className="text-green-700 text-sm font-medium capitalize">
-                    {policy.status}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Cover Info */}
-              <View className="bg-blue-50 rounded-xl p-4 border border-blue-200">
-                <Text className="text-blue-800 font-semibold text-lg">
-                  {policy.cover}
-                </Text>
-                <Text className="text-blue-600 mt-1">
-                  {policy.startDate} - {policy.endDate}
+              >
+                <Text className="text-blue-600 text-sm font-medium mb-2">Third Party</Text>
+                <Text className="text-2xl font-bold text-gray-900">
+                  {policy.coverage?.thirdParty || "Unlimited"}
                 </Text>
               </View>
             </View>
           </Animated.View>
 
-          {/* Quick Actions */}
+          {/* Quick Actions Section */}
           <Animated.View
-            entering={FadeInUp.delay(200).duration(600)}
-            className="mx-6 mb-8"
+            entering={FadeInUp.delay(300).duration(600)}
+            className="mx-6 mb-6"
           >
-            <View className="bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-xl font-light text-gray-900">
-                Quick Actions
-              </Text>
-            </View>
-
+            <Text className="text-lg font-bold text-gray-900 mb-4">Quick Actions</Text>
             <View className="flex-row flex-wrap justify-between">
-              {quickActions.map((action, index) => (
-                <Animated.View
+              {quickActions.map((action) => (
+                <TouchableOpacity
                   key={action.id}
-                  entering={FadeInRight.delay(300 + index * 100).duration(400)}
-                  className="w-[48%] mb-3"
+                  onPress={action.onPress}
+                  className="bg-white rounded-xl p-4 items-center mb-3"
+                  style={{
+                    width: "48%",
+                    shadowColor: "#000",
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.1,
+                    shadowRadius: 8,
+                    elevation: 3,
+                  }}
+                  activeOpacity={0.7}
                 >
-                  <TouchableOpacity
-                    onPress={action.onPress}
-                    className="bg-white/95 backdrop-blur-sm rounded-xl p-4 items-center"
-                    style={{
-                      shadowColor: "#000",
-                      shadowOffset: { width: 0, height: 2 },
-                      shadowOpacity: 0.1,
-                      shadowRadius: 12,
-                      elevation: 4,
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <View
-                      className="w-12 h-12 rounded-full items-center justify-center mb-3"
-                      style={{ backgroundColor: action.bgColor }}
-                    >
-                      <FontAwesome
-                        name={action.iconName}
-                        size={20}
-                        color={action.color}
-                      />
-                    </View>
-                    <Text className="text-gray-900 font-medium text-center">
-                      {action.title}
-                    </Text>
-                  </TouchableOpacity>
-                </Animated.View>
-              ))}
-            </View>
-          </Animated.View>
-
-          {/* Payment Information */}
-          <Animated.View
-            entering={FadeInUp.delay(400).duration(600)}
-            className="mx-6 mb-8"
-          >
-            <View className="bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-xl font-light text-gray-900">
-                Payment Details
-              </Text>
-            </View>
-
-            <View
-              className="bg-white/95 backdrop-blur-sm rounded-2xl p-6"
-              style={{
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.15,
-                shadowRadius: 24,
-                elevation: 8,
-              }}
-            >
-              <View className="flex-row justify-between items-center mb-4">
-                <View>
-                  <Text className="text-gray-500 text-sm">Monthly Premium</Text>
-                  <Text className="text-2xl font-semibold text-gray-900">
-                    £{policy.premium.monthly}
-                  </Text>
-                </View>
-                <View className="items-end">
-                  <Text className="text-gray-500 text-sm">Annual Total</Text>
-                  <Text className="text-lg font-medium text-gray-700">
-                    {policy.premium.annual}
-                  </Text>
-                </View>
-              </View>
-
-              <View className="bg-orange-50 rounded-xl p-4 border border-orange-200">
-                <View className="flex-row items-center">
-                  <FontAwesome name="calendar" size={16} color="#EA580C" />
-                  <Text className="text-orange-800 font-medium ml-2">
-                    Next Payment: {policy.premium.nextPayment}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </Animated.View>
-
-          {/* Vehicle Information */}
-          <Animated.View
-            entering={FadeInUp.delay(500).duration(600)}
-            className="mx-6 mb-8"
-          >
-            <View className="bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-xl font-light text-gray-900">
-                Vehicle Details
-              </Text>
-            </View>
-
-            <View
-              className="bg-white/95 backdrop-blur-sm rounded-2xl p-6"
-              style={{
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.15,
-                shadowRadius: 24,
-                elevation: 8,
-              }}
-            >
-              <View className="space-y-4">
-                <View className="flex-row justify-between">
-                  <Text className="text-gray-500">Make & Model</Text>
-                  <Text className="text-gray-900 font-medium">
-                    {policy.vehicle.make} {policy.vehicle.model}
-                  </Text>
-                </View>
-
-                <View className="flex-row justify-between">
-                  <Text className="text-gray-500">Year</Text>
-                  <Text className="text-gray-900 font-medium">
-                    {policy.vehicle.year}
-                  </Text>
-                </View>
-
-                <View className="flex-row justify-between">
-                  <Text className="text-gray-500">Estimated Value</Text>
-                  <Text className="text-gray-900 font-medium">
-                    {policy.vehicle.value}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </Animated.View>
-
-          {/* Drivers */}
-          <Animated.View
-            entering={FadeInUp.delay(600).duration(600)}
-            className="mx-6 mb-8"
-          >
-            <View className="bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-xl font-light text-gray-900">
-                Authorized Drivers
-              </Text>
-            </View>
-
-            <View
-              className="bg-white/95 backdrop-blur-sm rounded-2xl p-6"
-              style={{
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.15,
-                shadowRadius: 24,
-                elevation: 8,
-              }}
-            >
-              <View className="space-y-3">
-                {policy.drivers.map((driver: string, index: number) => (
                   <View
-                    key={index}
-                    className={`flex-row items-center py-3 ${
-                      index < policy.drivers.length - 1
-                        ? "border-b border-gray-100"
-                        : ""
-                    }`}
+                    className="w-12 h-12 rounded-full items-center justify-center mb-2"
+                    style={{ backgroundColor: action.bgColor }}
                   >
-                    <View className="w-10 h-10 bg-blue-100 rounded-full items-center justify-center mr-3">
-                      <FontAwesome name="user" size={16} color="#2563EB" />
-                    </View>
-                    <Text className="text-gray-900 font-medium flex-1">
-                      {driver}
-                    </Text>
                     <FontAwesome
-                      name="chevron-right"
-                      size={14}
-                      color="#9CA3AF"
+                      name={action.iconName}
+                      size={20}
+                      color={action.color}
                     />
                   </View>
-                ))}
-
-                <TouchableOpacity className="flex-row items-center py-3 border-t border-gray-100">
-                  <View className="w-10 h-10 bg-green-100 rounded-full items-center justify-center mr-3">
-                    <FontAwesome name="plus" size={16} color="#059669" />
-                  </View>
-                  <Text className="text-green-600 font-medium">Add Driver</Text>
+                  <Text className="text-gray-900 font-medium text-sm text-center">
+                    {action.title}
+                  </Text>
                 </TouchableOpacity>
-              </View>
+              ))}
+
+              {/* Call for Help Button - Full Width */}
+              <TouchableOpacity
+                className="bg-blue-600 rounded-xl py-4 px-6 flex-row items-center justify-center w-full mt-2"
+                onPress={() => navigation.navigate("Support")}
+                activeOpacity={0.8}
+                style={{
+                  shadowColor: "#2563EB",
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.3,
+                  shadowRadius: 8,
+                  elevation: 6,
+                }}
+              >
+                <FontAwesome name="phone" size={18} color="white" />
+                <Text className="text-white font-semibold text-base ml-2">
+                  Call for Help
+                </Text>
+              </TouchableOpacity>
             </View>
           </Animated.View>
 
-          {/* Add-ons */}
+          {/* Policy Details Section */}
           <Animated.View
-            entering={FadeInUp.delay(700).duration(600)}
-            className="mx-6 mb-8"
+            entering={FadeInUp.delay(400).duration(600)}
+            className="mx-6 mb-6"
           >
-            <View className="bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-xl font-light text-gray-900">
-                Policy Add-ons
-              </Text>
-            </View>
-
+            <Text className="text-lg font-bold text-gray-900 mb-4">Policy Details</Text>
             <View
-              className="bg-white/95 backdrop-blur-sm rounded-2xl p-6"
+              className="bg-white rounded-2xl p-6"
               style={{
                 shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.15,
-                shadowRadius: 24,
-                elevation: 8,
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
               }}
             >
-              <View className="space-y-3">
-                {policy.add_ons.map((addon: string, index: number) => (
-                  <View key={index} className="flex-row items-center">
-                    <View className="w-6 h-6 bg-green-100 rounded-full items-center justify-center mr-3">
-                      <FontAwesome name="check" size={12} color="#059669" />
+              {/* Start Date */}
+              <View className="flex-row items-center mb-4 pb-4 border-b border-gray-100">
+                <FontAwesome name="calendar" size={18} color="#2563EB" />
+                <View className="flex-1 ml-4">
+                  <Text className="text-gray-500 text-sm">Start Date</Text>
+                  <Text className="text-gray-900 font-bold text-base">
+                    {policy.startDate || "12 Oct 2023"}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Renewal Date */}
+              <View className="flex-row items-center mb-4 pb-4 border-b border-gray-100">
+                <FontAwesome name="refresh" size={18} color="#2563EB" />
+                <View className="flex-1 ml-4">
+                  <Text className="text-gray-500 text-sm">Renewal Date</Text>
+                  <View className="flex-row items-center">
+                    <Text className="text-blue-600 font-bold text-base">
+                      {policy.renewalDate || policy.endDate || "12 Oct 2024"}
+                    </Text>
+                    <View className="bg-blue-50 px-2 py-1 rounded-full ml-3">
+                      <Text className="text-blue-600 text-xs font-medium">Upcoming</Text>
                     </View>
-                    <Text className="text-gray-900 font-medium">{addon}</Text>
                   </View>
-                ))}
+                </View>
+              </View>
+
+              {/* Your Excess */}
+              <View className="flex-row items-center mb-4 pb-4 border-b border-gray-100">
+                <FontAwesome name="money" size={18} color="#2563EB" />
+                <View className="flex-1 ml-4">
+                  <Text className="text-gray-500 text-sm">Your Excess</Text>
+                  <Text className="text-gray-900 font-bold text-base">
+                    {policy.excess || "£250.00"}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Protection Level */}
+              <View className="flex-row items-center">
+                <FontAwesome name="shield" size={18} color="#2563EB" />
+                <View className="flex-1 ml-4">
+                  <Text className="text-gray-500 text-sm">Protection Level</Text>
+                  <Text className="text-gray-900 font-bold text-base">
+                    {policy.cover || "Comprehensive"}
+                  </Text>
+                </View>
               </View>
             </View>
           </Animated.View>
 
-          {/* Documents */}
+          {/* Authorized Drivers Section */}
           <Animated.View
-            entering={FadeInUp.delay(800).duration(600)}
-            className="mx-6 mb-8"
+            entering={FadeInUp.delay(500).duration(600)}
+            className="mx-6 mb-6"
           >
-            <View className="bg-white px-4 py-2 mb-4 self-start rounded-lg">
-              <Text className="text-xl font-light text-gray-900">
-                Policy Documents
-              </Text>
-            </View>
-
+            <Text className="text-lg font-bold text-gray-900 mb-4">
+              Authorized Drivers
+            </Text>
             <View
-              className="bg-white/95 backdrop-blur-sm rounded-2xl p-6"
+              className="bg-white rounded-2xl p-6"
               style={{
                 shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.15,
-                shadowRadius: 24,
-                elevation: 8,
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
               }}
             >
-              <View className="space-y-3">
-                {policy.documents.map((document: any) => (
-                  <TouchableOpacity
-                    key={document.id}
-                    className="flex-row items-center py-3 border-b border-gray-100"
-                    onPress={() => navigation.navigate("Documents")}
-                  >
-                    <View className="w-10 h-10 bg-blue-100 rounded-full items-center justify-center mr-3">
-                      <FontAwesome
-                        name="file-pdf-o"
-                        size={16}
-                        color="#2563EB"
-                      />
-                    </View>
-                    <View className="flex-1">
-                      <Text className="text-gray-900 font-medium">
-                        {document.name}
+              {policy.drivers && policy.drivers.length > 0 ? (
+                <View className="space-y-4">
+                  {policy.drivers.map((driver: any, index: number) => {
+                    const driverName = typeof driver === "string" ? driver : driver.name;
+                    const driverType = typeof driver === "string" 
+                      ? (driver.includes("Main") ? "Main Driver" : "Named Driver")
+                      : driver.type;
+                    const isMainDriver = driverType === "Main Driver";
+
+                    return (
+                      <View
+                        key={index}
+                        className={`flex-row items-center pb-4 ${
+                          index < policy.drivers.length - 1
+                            ? "border-b border-gray-100"
+                            : ""
+                        }`}
+                      >
+                        <View
+                          className={`w-12 h-12 rounded-full items-center justify-center mr-4 ${
+                            isMainDriver ? "bg-blue-100" : "bg-gray-100"
+                          }`}
+                        >
+                          <FontAwesome
+                            name="user"
+                            size={20}
+                            color={isMainDriver ? "#2563EB" : "#6B7280"}
+                          />
+                        </View>
+                        <View className="flex-1">
+                          <Text className="text-gray-900 font-semibold text-base">
+                            {driverName}
+                          </Text>
+                          <View className="flex-row items-center mt-1">
+                            <Text className="text-gray-500 text-sm">
+                              {driverType}
+                            </Text>
+                            {typeof driver === "object" && driver.licenseYears && (
+                              <Text className="text-gray-500 text-sm ml-2">
+                                • {driver.licenseYears} years licensed
+                              </Text>
+                            )}
+                          </View>
+                        </View>
+                        {isMainDriver && (
+                          <View className="bg-blue-50 px-3 py-1 rounded-full">
+                            <Text className="text-blue-700 text-xs font-semibold">
+                              Main
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : (
+                <Text className="text-gray-500 text-center py-4">
+                  No additional drivers listed
+                </Text>
+              )}
+            </View>
+          </Animated.View>
+
+          {/* Policy Add-ons Section */}
+          <Animated.View
+            entering={FadeInUp.delay(600).duration(600)}
+            className="mx-6 mb-6"
+          >
+            <Text className="text-lg font-bold text-gray-900 mb-4">
+              Policy Add-ons
+            </Text>
+            <View
+              className="bg-white rounded-2xl p-6"
+              style={{
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+                elevation: 4,
+              }}
+            >
+              {policy.add_ons && policy.add_ons.length > 0 ? (
+                <View className="space-y-3">
+                  {policy.add_ons.map((addon: string, index: number) => (
+                    <View
+                      key={index}
+                      className="flex-row items-center"
+                    >
+                      <View className="w-8 h-8 bg-green-100 rounded-full items-center justify-center mr-3">
+                        <FontAwesome name="check" size={14} color="#059669" />
+                      </View>
+                      <Text className="text-gray-900 font-medium flex-1">
+                        {addon}
                       </Text>
-                      <Text className="text-gray-500 text-sm">
-                        {document.date}
-                      </Text>
                     </View>
-                    <FontAwesome name="download" size={16} color="#6B7280" />
-                  </TouchableOpacity>
-                ))}
-              </View>
+                  ))}
+                </View>
+              ) : (
+                <Text className="text-gray-500 text-center py-4">
+                  No add-ons selected
+                </Text>
+              )}
             </View>
           </Animated.View>
         </ScrollView>
