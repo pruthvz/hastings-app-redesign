@@ -4,14 +4,17 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { NavigationContainer } from "@react-navigation/native";
 
 import Navigation from "./src/navigation";
+import TextSizeProvider from "./src/context/TextSizeContext";
 
 export default function App() {
   return (
     <SafeAreaProvider>
-      <NavigationContainer>
-        <Navigation />
-        <StatusBar />
-      </NavigationContainer>
+      <TextSizeProvider>
+        <NavigationContainer>
+          <Navigation />
+          <StatusBar />
+        </NavigationContainer>
+      </TextSizeProvider>
     </SafeAreaProvider>
   );
 }
